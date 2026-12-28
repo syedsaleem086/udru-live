@@ -3,6 +3,7 @@
   'use strict';
 
   let currentAudio = null;
+  let activeEl = null;
   let audioCtx = null;
   let slowMode = false;
   let autoPlayTimer = null;
@@ -66,12 +67,17 @@
   }
 
   function stop() {
+    if (activeEl) {
+      activeEl.classList.remove('is-playing');
+      activeEl = null;
+    }
     if (currentAudio) {
-      try {
-        currentAudio.pause();
-        currentAudio.currentTime = 0;
-      } catch (_) {}
+      const a = currentAudio;
       currentAudio = null;
+      try {
+        a.pause();
+        a.currentTime = 0;
+      } catch (_) {}
     }
     if (window.speechSynthesis) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -109,27 +115,34 @@
     const rate = (options.slow !== undefined ? options.slow : slowMode) ? 0.75 : 1.0;
 
     if (options.el) {
-      options.el.classList.add('is-playing');
+      activeEl = options.el;
+      activeEl.classList.add('is-playing');
     }
     const clearPlaying = () => {
-      if (options.el) options.el.classList.remove('is-playing');
+      if (options.el) {
+        options.el.classList.remove('is-playing');
+        if (activeEl === options.el) activeEl = null;
+      }
       if (options.onEnd) options.onEnd();
     };
 
     if (file) {
-      const audio = new Audio('audio/' + file);
+      const audio = new Audio('./audio/' + file);
       audio.playbackRate = rate;
       currentAudio = audio;
       audio.onended = () => {
-        if (currentAudio === audio) currentAudio = null;
+        if (currentAudio !== audio) return;
+        currentAudio = null;
         clearPlaying();
       };
       audio.onerror = () => {
-        if (currentAudio === audio) currentAudio = null;
+        if (currentAudio !== audio) return;
+        currentAudio = null;
         speakFallback(raw, clearPlaying);
       };
       audio.play().catch(() => {
-        if (currentAudio === audio) currentAudio = null;
+        if (currentAudio !== audio) return;
+        currentAudio = null;
         speakFallback(raw, clearPlaying);
       });
     } else {

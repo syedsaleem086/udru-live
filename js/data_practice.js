@@ -326,7 +326,7 @@
     { q: 'Which is the right spelling of "No / not"?', options: ['نہی', 'نہیں', 'نھیں'], answer: 1, why: 'نہیں uses normal ہ (not ھ) and ends with dotless ں.' },
     { q: 'Which is the right spelling of "Food" (khaana)?', options: ['کہانا', 'کھانا', 'خانا'], answer: 1, why: 'Breath "kh" uses Do Chashmi ھ: کھانا.' },
     { q: 'Which is the right spelling of "Home" (ghar)?', options: ['گہر', 'گھر', 'غر'], answer: 1, why: 'Breath "gh" uses Do Chashmi ھ: گھر.' },
-    { q: 'Which is right for "Also" (bhi)?', options: ['بهی', 'بھی', 'بی'], answer: 1, why: 'Breath "bh" uses Do Chashmi ھ: بھی.' },
+    { q: 'Which is right for "Also" (bhi)?', options: ['بهی', 'بھی', 'بی'], answer: 1, why: 'Breath "bh" needs Do Chashmi ھ, not normal/Arabic ہ/ه: بھی.' },
     { q: 'Which is right for "Of prayers" (duaaon)?', options: ['دعاوں', 'دعاؤں', 'دعاؤن'], answer: 1, why: 'Use ؤ (waaw with hamza) + dotless ں: دعاؤں.' },
     { q: 'Which is right for "We" (hum)?', options: ['ھم', 'ہم', 'حم'], answer: 1, why: 'ہم always starts with normal ہ, never ھ.' },
     { q: 'Which is right for "Please come" (aayein)?', options: ['آیں', 'آئیں', 'آئین'], answer: 1, why: 'آئیں uses آ + ئ + ی + ں.' },

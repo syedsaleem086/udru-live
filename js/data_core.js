@@ -479,7 +479,7 @@
         { combo: 'اں', sound: 'aan', words: [{ ur: 'کہاں', r: 'kahaan', e: 'where' }, { ur: 'یہاں', r: 'yahaan', e: 'here' }] },
         { combo: 'ائیں', sound: 'aayein', words: [{ ur: 'دعائیں', r: 'duaayein', e: 'prayers' }, { ur: 'فرمائیں', r: 'farmaayein', e: 'please do/say' }] },
         { combo: 'اؤں', sound: 'aaon', words: [{ ur: 'دعاؤں', r: 'duaaon', e: 'of prayers' }, { ur: 'بتاؤں', r: 'bataaon', e: 'shall I tell' }] },
-        { combo: 'ؤں / وں', sound: 'on', words: [{ ur: 'دونوں', r: 'donon', e: 'both' }, { ur: 'باتوں', r: 'baaton', e: 'things/words' }] }
+        { combo: 'ؤں / وں', sound: 'on', words: [{ ur: 'دونوں', r: 'donon', e: 'both' }, { ur: 'باتوں', r: 'baaton', e: 'things/words' }] }
       ]
     }
   ];
@@ -531,7 +531,7 @@
     { wrong: 'هو', right: 'ہو', roman: 'ho', en: 'be / are', why: 'Use Urdu ہ, not Arabic ه.' },
     { wrong: 'هوگا', right: 'ہوگا', roman: 'hoga', en: 'will be', why: 'Use Urdu ہ at the start.' },
     { wrong: 'هی', right: 'ہی', roman: 'hi', en: 'only / exact', why: 'Use Urdu ہ + ی.' },
-    { wrong: 'بهی', right: 'بھی', roman: 'bhi', en: 'also', why: 'Breath sound "bh" needs Do Chashmi ھ, not ہ.' },
+    { wrong: 'بهی', right: 'بھی', roman: 'bhi', en: 'also', why: 'Breath sound "bh" needs Do Chashmi ھ, not normal/Arabic ہ/ه.' },
     { wrong: 'کہانا', right: 'کھانا', roman: 'khaana', en: 'food / eat', why: '"kh" is a breath pair (ک + ھ), not ک + ہ.' },
     { wrong: 'گہر', right: 'گھر', roman: 'ghar', en: 'home', why: '"gh" is a breath pair (گ + ھ), not گ + ہ.' },
     { wrong: 'لیۓ', right: 'لیے', roman: 'liye', en: 'for', why: 'Clean modern Urdu writes لیے without extra hamza.' },

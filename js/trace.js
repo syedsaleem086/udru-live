@@ -152,6 +152,11 @@
 
     function startDraw(ev) {
       ev.preventDefault();
+      if (canvas.setPointerCapture && ev.pointerId !== undefined) {
+        try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+      }
+      const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+      ctx.strokeStyle = primary || '#0F6E5C';
       drawing = true;
       strokeCount++;
       const pt = getPt(ev);
@@ -171,8 +176,15 @@
       ctx.stroke();
     }
 
-    function endDraw() {
+    function endDraw(ev) {
       if (!drawing) return;
+      if (canvas.releasePointerCapture && ev && ev.pointerId !== undefined) {
+        try {
+          if (canvas.hasPointerCapture && canvas.hasPointerCapture(ev.pointerId)) {
+            canvas.releasePointerCapture(ev.pointerId);
+          }
+        } catch (_) {}
+      }
       drawing = false;
       ctx.closePath();
       checkCoverage();
@@ -180,7 +192,8 @@
 
     canvas.addEventListener('pointerdown', startDraw);
     canvas.addEventListener('pointermove', moveDraw);
-    window.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointercancel', endDraw);
 
     head.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-act]');
