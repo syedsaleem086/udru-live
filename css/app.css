@@ -5,7 +5,21 @@
   src: url('../fonts/JameelNooriNastaleeq.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  font-display: swap;
+  font-display: fallback;
+  ascent-override: 96.5%;
+  descent-override: 43.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JameelNooriFallback';
+  src: local('Noto Naskh Arabic'), local('Arial'), local('DejaVu Sans'), local('Liberation Sans');
+  font-weight: 400;
+  font-style: normal;
+  ascent-override: 175%;
+  descent-override: 80%;
+  line-gap-override: 0%;
+  size-adjust: 55%;
 }
 
 :root {
@@ -30,7 +44,7 @@
   --radius-sm: 12px;
   --urdu-scale: 1;
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-urdu: 'JameelNoori';
+  --font-urdu: 'JameelNoori', 'JameelNooriFallback', serif;
   --urdu-lh: 1.98;
 }
 
@@ -64,6 +78,7 @@ html, body {
   font-family: var(--font-ui);
   line-height: 1.55;
   min-height: 100%;
+  overscroll-behavior: contain;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -76,6 +91,10 @@ button {
   cursor: pointer;
   border: none;
   background: transparent;
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
 }
 
 /* Urdu Typography Classes */
@@ -97,7 +116,7 @@ button {
   font-family: var(--font-urdu);
   font-weight: 400;
   font-size: calc(1.32em * var(--urdu-scale));
-  line-height: 1.35;
+  line-height: 1.75;
   padding-inline: 2px;
 }
 
@@ -106,6 +125,7 @@ button {
   position: sticky;
   top: 0;
   z-index: 40;
+  padding-top: env(safe-area-inset-top, 0px);
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
@@ -213,6 +233,7 @@ button {
   margin: 0 auto;
   padding: 20px 16px 96px;
   outline: none;
+  overscroll-behavior: contain;
 }
 
 /* Bottom Mobile Nav */
@@ -1146,3 +1167,14 @@ button {
 .mt-12 { margin-top: 12px; }
 .mt-16 { margin-top: 16px; }
 .mb-12 { margin-bottom: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
