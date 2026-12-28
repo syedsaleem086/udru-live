@@ -7,6 +7,7 @@
     let hideGuide = false;
     let drawing = false;
     let drawnPoints = [];
+    let lastPt = null;
     let strokeCount = 0;
 
     const wrap = document.createElement('div');
@@ -160,6 +161,7 @@
       drawing = true;
       strokeCount++;
       const pt = getPt(ev);
+      lastPt = pt;
       drawnPoints.push(pt);
       ctx.beginPath();
       ctx.moveTo(pt.x, pt.y);
@@ -171,6 +173,20 @@
       if (!drawing) return;
       ev.preventDefault();
       const pt = getPt(ev);
+      if (lastPt) {
+        const dist = Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y);
+        if (dist > 10) {
+          const steps = Math.ceil(dist / 10);
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            drawnPoints.push({
+              x: lastPt.x + (pt.x - lastPt.x) * t,
+              y: lastPt.y + (pt.y - lastPt.y) * t
+            });
+          }
+        }
+      }
+      lastPt = pt;
       drawnPoints.push(pt);
       ctx.lineTo(pt.x, pt.y);
       ctx.stroke();
@@ -186,6 +202,7 @@
         } catch (_) {}
       }
       drawing = false;
+      lastPt = null;
       ctx.closePath();
       checkCoverage();
     }

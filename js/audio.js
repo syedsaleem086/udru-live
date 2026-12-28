@@ -188,7 +188,12 @@
   window.UrduAudio = {
     speak,
     stop,
-    setSlow(v) { slowMode = !!v; },
+    setSlow(v) {
+      slowMode = !!v;
+      if (currentAudio) {
+        try { currentAudio.playbackRate = slowMode ? 0.75 : 1.0; } catch (_) {}
+      }
+    },
     isSlow() { return slowMode; },
     startAutoPlay,
     stopAutoPlay,

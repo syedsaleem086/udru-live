@@ -1,5 +1,5 @@
 /* Aasaan Urdu - Offline-First Service Worker (Hardened for Cloudflare Pages + Safari/iOS Range) */
-const CACHE_NAME = 'aasaan-urdu-v5';
+const CACHE_NAME = 'aasaan-urdu-v6';
 const MEDIA_CACHE = 'aasaan-urdu-media-v3';
 const NETWORK_TIMEOUT_MS = 4000;
 

@@ -113,12 +113,11 @@
     return esc(str).replace(URDU_RUN_RE, (m) => `<bdi dir="rtl" class="ur-inline">${m}</bdi>`);
   }
 
-  function canSpeakOption(text, isCorrect) {
-    if (isCorrect) return true;
+  function canSpeakOption(text) {
     const map = window.URDU_AUDIO_MAP;
     if (!map) return false;
     const raw = String(text || '').trim();
-    const norm = raw.replace(/[۔؟!،,.\s]+$/g, '');
+    const norm = raw.replace(/[۔؟!،,.]/g, '').replace(/\s+/g, ' ');
     return Boolean(map[raw] || map[norm]);
   }
 
@@ -215,9 +214,15 @@
     ui.buildPool = all;
   }
 
-  function setRoute(tab, sub, item) {
+  function setRoute(tab, sub, item, opts) {
     if (window.UrduAudio) window.UrduAudio.stopAutoPlay();
-    route = { tab, sub: sub || 'home', item: item || null };
+    const nextSub = sub || 'home';
+    const nextItem = item || null;
+    const changed = route.tab !== tab || route.sub !== nextSub || route.item !== nextItem;
+    route = { tab, sub: nextSub, item: nextItem };
+    if (changed && !(opts && opts.fromPop) && window.history && typeof window.history.pushState === 'function') {
+      try { window.history.pushState({ tab, sub: nextSub, item: nextItem }, ''); } catch (_) {}
+    }
     document.querySelectorAll('.nav-link, .bnav-btn').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.tab === tab);
     });
@@ -565,12 +570,13 @@
             <div style="font-weight:650;margin-bottom:10px;">${qi + 1}. ${isoUrdu(item.q)}</div>
             <div class="quiz-options cols-2">
               ${item.options.map((opt, oi) => {
-                let cls = 'quiz-opt ur ur-md';
+                const isUrduOpt = /[\u0600-\u06FF]/.test(String(opt || ''));
+                let cls = isUrduOpt ? 'quiz-opt ur ur-md' : 'quiz-opt';
                 if (picked !== undefined) {
                   if (oi === item.answer) cls += ' is-correct';
                   else if (oi === picked) cls += ' is-wrong';
                 }
-                const speakAttr = (picked !== undefined && canSpeakOption(opt, oi === item.answer))
+                const speakAttr = (picked !== undefined && canSpeakOption(opt))
                   ? `data-speak="${esc(opt)}" title="Tap to hear pronunciation"`
                   : '';
                 return `<button type="button" class="${cls}" data-mq="${qi}" data-mo="${oi}" ${speakAttr}>${opt}</button>`;
@@ -1015,6 +1021,7 @@
 
     main.querySelector('#backHomeBtn').addEventListener('click', () => setRoute('learn', 'home'));
     main.querySelector('#vocabSearch').addEventListener('input', (e) => {
+      if (window.UrduAudio && window.UrduAudio.isAutoPlaying()) window.UrduAudio.stopAutoPlay();
       ui.vocabSearch = e.target.value;
       ui.vocabIdx = 0;
       ui.vocabStep = 0;
@@ -1369,6 +1376,8 @@
       if (res.passed && !state.tracedLetters.includes(cur.ch)) {
         state.tracedLetters.push(cur.ch);
         saveState();
+        const pill = body.querySelector(`[data-tidx="${ui.traceIdx}"]`);
+        if (pill && !pill.textContent.includes('✓')) pill.insertAdjacentText('beforeend', ' ✓');
       }
     });
   }
@@ -1523,7 +1532,7 @@
             </div>
           </div>
 
-          ${ui.dictResult ? renderDictFeedback(d, ui.dictResult) : ''}
+          <div id="dictResultBox">${ui.dictResult ? renderDictFeedback(d, ui.dictResult) : ''}</div>
           <div id="dictKbMount"></div>
         </section>
       ` : `
@@ -1576,7 +1585,12 @@
 
     if (ui.typeSub === 'dictation') {
       const inp = body.querySelector('#dictInput');
-      inp.addEventListener('input', () => { ui.dictInput = inp.value; ui.dictResult = null; });
+      const dictResBox = body.querySelector('#dictResultBox');
+      inp.addEventListener('input', () => {
+        ui.dictInput = inp.value;
+        ui.dictResult = null;
+        if (dictResBox) dictResBox.innerHTML = '';
+      });
 
       body.querySelector('#hintDictBtn').addEventListener('click', () => showToast(d.hint));
       body.querySelector('#prevDictBtn').addEventListener('click', () => {
@@ -1589,6 +1603,10 @@
       });
 
       body.querySelector('#checkDictBtn').addEventListener('click', () => {
+        if (!ui.dictInput.trim()) {
+          showToast('Type your Urdu answer first.');
+          return;
+        }
         const res = window.UrduKeyboard.compareUrdu(ui.dictInput, d.ur);
         ui.dictResult = res;
         if (res.exact) {
@@ -1605,6 +1623,7 @@
         else if (key === '__BACK__') ui.dictInput = Array.from(ui.dictInput).slice(0, -1).join('');
         else ui.dictInput += key;
         ui.dictResult = null;
+        if (dictResBox) dictResBox.innerHTML = '';
         inp.value = ui.dictInput;
         inp.focus();
       }, { hideHints: !state.showKbHints });
@@ -1618,6 +1637,10 @@
         const clrBtn = body.querySelector('#clearPinnedBtn');
         const peekBtn = body.querySelector('#togglePinnedUrduBtn');
         if (chkBtn) chkBtn.addEventListener('click', () => {
+          if (!ui.freeInput.trim()) {
+            showToast('Type your Urdu answer first.');
+            return;
+          }
           const res = window.UrduKeyboard.compareUrdu(ui.freeInput, ui.pinnedPassage.ur);
           ui.pinnedResult = res;
           if (res.exact) {
@@ -2043,6 +2066,16 @@
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+    // Seed initial history entry & restore routes in LIFO order on Browser Back
+    if (window.history && typeof window.history.replaceState === 'function') {
+      try { window.history.replaceState({ tab: route.tab, sub: route.sub, item: route.item }, ''); } catch (_) {}
+    }
+    window.addEventListener('popstate', (e) => {
+      if (e.state && e.state.tab) {
+        setRoute(e.state.tab, e.state.sub, e.state.item, { fromPop: true });
+      }
+    });
 
     render();
   }
