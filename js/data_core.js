@@ -321,7 +321,7 @@
       name: 'Be Family (Boat Shape)',
       note: 'Same boat shape - only the dots (and tiny ط) change!',
       letters: [
-        { ch: 'ب', name: 'Be', sound: 'b', breaks: false, forms: ['ب', 'بات', 'کتاب', 'جواب'], word: 'بات', wRoman: 'baat', wEn: 'matter / talk' },
+        { ch: 'ب', name: 'Be', sound: 'b', breaks: false, forms: ['ب', 'بات', 'محبت', 'جواب'], word: 'بات', wRoman: 'baat', wEn: 'matter / talk' },
         { ch: 'پ', name: 'Pe', sound: 'p', breaks: false, forms: ['پ', 'پانی', 'اپنا', 'آپ'], word: 'پانی', wRoman: 'paani', wEn: 'water' },
         { ch: 'ت', name: 'Te', sound: 'soft t', breaks: false, forms: ['ت', 'تعلیم', 'کتاب', 'وقت'], word: 'تعلیم', wRoman: 'taaleem', wEn: 'education' },
         { ch: 'ٹ', name: 'Tte', sound: 'hard t', breaks: false, forms: ['ٹ', 'ٹماٹر', 'بیٹا', 'ووٹ'], word: 'ٹماٹر', wRoman: 'tamaatar', wEn: 'tomato' },
