@@ -313,100 +313,100 @@
       name: 'Alif Family',
       note: 'Straight vertical stroke - never connects to the next letter.',
       letters: [
-        { ch: 'ا', name: 'Alif', sound: 'a / aa', breaks: true, forms: ['ا', 'ا', 'ـا', 'ـا'], word: 'انار', wRoman: 'anaar', wEn: 'pomegranate' },
-        { ch: 'آ', name: 'Alif Madd', sound: 'long aa', breaks: true, forms: ['آ', 'آ', 'ـآ', 'ـآ'], word: 'آم', wRoman: 'aam', wEn: 'mango' }
+        { ch: 'ا', name: 'Alif', sound: 'a / aa', breaks: true, forms: ['ا', 'انار', 'بات', 'دعا'], word: 'انار', wRoman: 'anaar', wEn: 'pomegranate' },
+        { ch: 'آ', name: 'Alif Madd', sound: 'long aa', breaks: true, forms: ['آ', 'آم', 'قرآن', 'آیا'], word: 'آم', wRoman: 'aam', wEn: 'mango' }
       ]
     },
     {
       name: 'Be Family (Boat Shape)',
       note: 'Same boat shape - only the dots (and tiny ط) change!',
       letters: [
-        { ch: 'ب', name: 'Be', sound: 'b', breaks: false, forms: ['ب', 'بـ', 'ـبـ', 'ـب'], word: 'بات', wRoman: 'baat', wEn: 'matter / talk' },
-        { ch: 'پ', name: 'Pe', sound: 'p', breaks: false, forms: ['پ', 'پـ', 'ـپـ', 'ـپ'], word: 'پانی', wRoman: 'paani', wEn: 'water' },
-        { ch: 'ت', name: 'Te', sound: 'soft t', breaks: false, forms: ['ت', 'تـ', 'ـتـ', 'ـت'], word: 'تعلیم', wRoman: 'taaleem', wEn: 'education' },
-        { ch: 'ٹ', name: 'Tte', sound: 'hard t', breaks: false, forms: ['ٹ', 'ٹـ', 'ـٹـ', 'ـٹ'], word: 'ٹماٹر', wRoman: 'tamaatar', wEn: 'tomato' },
-        { ch: 'ث', name: 'Se', sound: 's', breaks: false, forms: ['ث', 'ثـ', 'ـثـ', 'ـث'], word: 'ثواب', wRoman: 'sawaab', wEn: 'reward' }
+        { ch: 'ب', name: 'Be', sound: 'b', breaks: false, forms: ['ب', 'بات', 'کتاب', 'جواب'], word: 'بات', wRoman: 'baat', wEn: 'matter / talk' },
+        { ch: 'پ', name: 'Pe', sound: 'p', breaks: false, forms: ['پ', 'پانی', 'اپنا', 'آپ'], word: 'پانی', wRoman: 'paani', wEn: 'water' },
+        { ch: 'ت', name: 'Te', sound: 'soft t', breaks: false, forms: ['ت', 'تعلیم', 'کتاب', 'وقت'], word: 'تعلیم', wRoman: 'taaleem', wEn: 'education' },
+        { ch: 'ٹ', name: 'Tte', sound: 'hard t', breaks: false, forms: ['ٹ', 'ٹماٹر', 'بیٹا', 'ووٹ'], word: 'ٹماٹر', wRoman: 'tamaatar', wEn: 'tomato' },
+        { ch: 'ث', name: 'Se', sound: 's', breaks: false, forms: ['ث', 'ثواب', 'مثال', 'بحث'], word: 'ثواب', wRoman: 'sawaab', wEn: 'reward' }
       ]
     },
     {
       name: 'Jeem Family',
       note: 'Curved belly shape - counts 1, 3, 0, or 1 top dot.',
       letters: [
-        { ch: 'ج', name: 'Jeem', sound: 'j', breaks: false, forms: ['ج', 'جـ', 'ـجـ', 'ـج'], word: 'جواب', wRoman: 'jawaab', wEn: 'answer' },
-        { ch: 'چ', name: 'Che', sound: 'ch', breaks: false, forms: ['چ', 'چـ', 'ـچـ', 'ـچ'], word: 'چاند', wRoman: 'chaand', wEn: 'moon' },
-        { ch: 'ح', name: 'Bari He', sound: 'h', breaks: false, forms: ['ح', 'حـ', 'ـحـ', 'ـح'], word: 'حال', wRoman: 'haal', wEn: 'condition' },
-        { ch: 'خ', name: 'Khe', sound: 'kh (throat)', breaks: false, forms: ['خ', 'خـ', 'ـخـ', 'ـخ'], word: 'خوشی', wRoman: 'khushi', wEn: 'happiness' }
+        { ch: 'ج', name: 'Jeem', sound: 'j', breaks: false, forms: ['ج', 'جواب', 'مسجد', 'آج'], word: 'جواب', wRoman: 'jawaab', wEn: 'answer' },
+        { ch: 'چ', name: 'Che', sound: 'ch', breaks: false, forms: ['چ', 'چاند', 'بچہ', 'سچ'], word: 'چاند', wRoman: 'chaand', wEn: 'moon' },
+        { ch: 'ح', name: 'Bari He', sound: 'h', breaks: false, forms: ['ح', 'حال', 'محبت', 'صبح'], word: 'حال', wRoman: 'haal', wEn: 'condition' },
+        { ch: 'خ', name: 'Khe', sound: 'kh (throat)', breaks: false, forms: ['خ', 'خوشی', 'اخلاص', 'تاریخ'], word: 'خوشی', wRoman: 'khushi', wEn: 'happiness' }
       ]
     },
     {
       name: 'Daal Family',
       note: 'Curved hook - never connects to the letter after it.',
       letters: [
-        { ch: 'د', name: 'Daal', sound: 'soft d', breaks: true, forms: ['د', 'د', 'ـد', 'ـد'], word: 'دل', wRoman: 'dil', wEn: 'heart' },
-        { ch: 'ڈ', name: 'Ddaal', sound: 'hard d', breaks: true, forms: ['ڈ', 'ڈ', 'ـڈ', 'ـڈ'], word: 'ڈاک', wRoman: 'daak', wEn: 'mail' },
-        { ch: 'ذ', name: 'Zaal', sound: 'z', breaks: true, forms: ['ذ', 'ذ', 'ـذ', 'ـذ'], word: 'ذکر', wRoman: 'zikr', wEn: 'remembrance' }
+        { ch: 'د', name: 'Daal', sound: 'soft d', breaks: true, forms: ['د', 'دل', 'مدد', 'یاد'], word: 'دل', wRoman: 'dil', wEn: 'heart' },
+        { ch: 'ڈ', name: 'Ddaal', sound: 'hard d', breaks: true, forms: ['ڈ', 'ڈاک', 'ٹھنڈا', 'روڈ'], word: 'ڈاک', wRoman: 'daak', wEn: 'mail' },
+        { ch: 'ذ', name: 'Zaal', sound: 'z', breaks: true, forms: ['ذ', 'ذکر', 'عذر', 'کاغذ'], word: 'ذکر', wRoman: 'zikr', wEn: 'remembrance' }
       ]
     },
     {
       name: 'Re Family',
       note: 'Gentle slide downward - never connects to the next letter.',
       letters: [
-        { ch: 'ر', name: 'Re', sound: 'r', breaks: true, forms: ['ر', 'ر', 'ـر', 'ـر'], word: 'رحمت', wRoman: 'rahmat', wEn: 'mercy' },
-        { ch: 'ڑ', name: 'Rre', sound: 'rolled r', breaks: true, forms: ['ڑ', 'ڑ', 'ـڑ', 'ـڑ'], word: 'گاڑی', wRoman: 'gaari', wEn: 'car' },
-        { ch: 'ز', name: 'Ze', sound: 'z', breaks: true, forms: ['ز', 'ز', 'ـز', 'ـز'], word: 'زندگی', wRoman: 'zindagi', wEn: 'life' },
-        { ch: 'ژ', name: 'Zhe', sound: 'zh (measure)', breaks: true, forms: ['ژ', 'ژ', 'ـژ', 'ـژ'], word: 'ژالہ', wRoman: 'zhaala', wEn: 'hail / dew' }
+        { ch: 'ر', name: 'Re', sound: 'r', breaks: true, forms: ['ر', 'رحمت', 'میرا', 'گھر'], word: 'رحمت', wRoman: 'rahmat', wEn: 'mercy' },
+        { ch: 'ڑ', name: 'Rre', sound: 'rolled r', breaks: true, forms: ['ڑ', 'بڑا', 'گاڑی', 'پہاڑ'], word: 'گاڑی', wRoman: 'gaari', wEn: 'car' },
+        { ch: 'ز', name: 'Ze', sound: 'z', breaks: true, forms: ['ز', 'زبان', 'مزدور', 'نماز'], word: 'زندگی', wRoman: 'zindagi', wEn: 'life' },
+        { ch: 'ژ', name: 'Zhe', sound: 'zh (measure)', breaks: true, forms: ['ژ', 'ژالہ', 'اژدہا', 'رپورتاژ'], word: 'ژالہ', wRoman: 'zhaala', wEn: 'hail / dew' }
       ]
     },
     {
       name: 'Seen & Suad Families',
       note: 'All four connect on both sides.',
       letters: [
-        { ch: 'س', name: 'Seen', sound: 's', breaks: false, forms: ['س', 'سـ', 'ـسـ', 'ـس'], word: 'سلام', wRoman: 'salaam', wEn: 'peace' },
-        { ch: 'ش', name: 'Sheen', sound: 'sh', breaks: false, forms: ['ش', 'شـ', 'ـشـ', 'ـش'], word: 'شکر', wRoman: 'shukr', wEn: 'gratitude' },
-        { ch: 'ص', name: 'Suad', sound: 's', breaks: false, forms: ['ص', 'صـ', 'ـصـ', 'ـص'], word: 'صبر', wRoman: 'sabr', wEn: 'patience' },
-        { ch: 'ض', name: 'Zuad', sound: 'z', breaks: false, forms: ['ض', 'ضـ', 'ـضـ', 'ـض'], word: 'ضروری', wRoman: 'zaroori', wEn: 'necessary' }
+        { ch: 'س', name: 'Seen', sound: 's', breaks: false, forms: ['س', 'سلام', 'مسجد', 'پاس'], word: 'سلام', wRoman: 'salaam', wEn: 'peace' },
+        { ch: 'ش', name: 'Sheen', sound: 'sh', breaks: false, forms: ['ش', 'شکر', 'خوشی', 'خواہش'], word: 'شکر', wRoman: 'shukr', wEn: 'gratitude' },
+        { ch: 'ص', name: 'Suad', sound: 's', breaks: false, forms: ['ص', 'صبر', 'حاصل', 'خالص'], word: 'صبر', wRoman: 'sabr', wEn: 'patience' },
+        { ch: 'ض', name: 'Zuad', sound: 'z', breaks: false, forms: ['ض', 'ضروری', 'حضرت', 'فرض'], word: 'ضروری', wRoman: 'zaroori', wEn: 'necessary' }
       ]
     },
     {
       name: 'Toy & Ain Families',
       note: 'Classic Arabic-origin shapes seen in everyday Urdu.',
       letters: [
-        { ch: 'ط', name: 'Toy', sound: 't', breaks: false, forms: ['ط', 'طـ', 'ـطـ', 'ـط'], word: 'طالب', wRoman: 'taalib', wEn: 'student' },
-        { ch: 'ظ', name: 'Zoy', sound: 'z', breaks: false, forms: ['ظ', 'ظـ', 'ـظـ', 'ـظ'], word: 'ظہر', wRoman: 'zuhr', wEn: 'afternoon prayer' },
-        { ch: 'ع', name: 'Ain', sound: 'a / silent', breaks: false, forms: ['ع', 'عـ', 'ـعـ', 'ـع'], word: 'علم', wRoman: 'ilm', wEn: 'knowledge' },
-        { ch: 'غ', name: 'Ghain', sound: 'gh (throat)', breaks: false, forms: ['غ', 'غـ', 'ـغـ', 'ـغ'], word: 'غریب', wRoman: 'ghareeb', wEn: 'poor' }
+        { ch: 'ط', name: 'Toy', sound: 't', breaks: false, forms: ['ط', 'طالب', 'خطبہ', 'خط'], word: 'طالب', wRoman: 'taalib', wEn: 'student' },
+        { ch: 'ظ', name: 'Zoy', sound: 'z', breaks: false, forms: ['ظ', 'ظہر', 'انتظار', 'حفظ'], word: 'ظہر', wRoman: 'zuhr', wEn: 'afternoon prayer' },
+        { ch: 'ع', name: 'Ain', sound: 'a / silent', breaks: false, forms: ['ع', 'علم', 'معلوم', 'جمع'], word: 'علم', wRoman: 'ilm', wEn: 'knowledge' },
+        { ch: 'غ', name: 'Ghain', sound: 'gh (throat)', breaks: false, forms: ['غ', 'غریب', 'مغرب', 'باغ'], word: 'غریب', wRoman: 'ghareeb', wEn: 'poor' }
       ]
     },
     {
       name: 'Fe, Qaaf, Kaaf & Gaaf',
       note: 'Notice how گ simply adds a second diagonal line to ک.',
       letters: [
-        { ch: 'ف', name: 'Fe', sound: 'f', breaks: false, forms: ['ف', 'فـ', 'ـفـ', 'ـف'], word: 'فضل', wRoman: 'fazl', wEn: 'grace' },
-        { ch: 'ق', name: 'Qaaf', sound: 'deep k', breaks: false, forms: ['ق', 'قـ', 'ـقـ', 'ـق'], word: 'قلم', wRoman: 'qalam', wEn: 'pen' },
-        { ch: 'ک', name: 'Kaaf', sound: 'k', breaks: false, forms: ['ک', 'کـ', 'ـکـ', 'ـک'], word: 'کتاب', wRoman: 'kitaab', wEn: 'book' },
-        { ch: 'گ', name: 'Gaaf', sound: 'g', breaks: false, forms: ['گ', 'گـ', 'ـگـ', 'ـگ'], word: 'گھر', wRoman: 'ghar', wEn: 'home' }
+        { ch: 'ف', name: 'Fe', sound: 'f', breaks: false, forms: ['ف', 'فضل', 'دفتر', 'صاف'], word: 'فضل', wRoman: 'fazl', wEn: 'grace' },
+        { ch: 'ق', name: 'Qaaf', sound: 'deep k', breaks: false, forms: ['ق', 'قلم', 'وقت', 'حق'], word: 'قلم', wRoman: 'qalam', wEn: 'pen' },
+        { ch: 'ک', name: 'Kaaf', sound: 'k', breaks: false, forms: ['ک', 'کتاب', 'شکر', 'تک'], word: 'کتاب', wRoman: 'kitaab', wEn: 'book' },
+        { ch: 'گ', name: 'Gaaf', sound: 'g', breaks: false, forms: ['گ', 'گھر', 'اگر', 'لوگ'], word: 'گھر', wRoman: 'ghar', wEn: 'home' }
       ]
     },
     {
       name: 'Laam, Meem & Noon',
       note: 'Noon Ghunna (ں) drops its dot at the end of a word.',
       letters: [
-        { ch: 'ل', name: 'Laam', sound: 'l', breaks: false, forms: ['ل', 'لـ', 'ـلـ', 'ـل'], word: 'لوگ', wRoman: 'log', wEn: 'people' },
-        { ch: 'م', name: 'Meem', sound: 'm', breaks: false, forms: ['م', 'مـ', 'ـمـ', 'ـم'], word: 'محبت', wRoman: 'mohabbat', wEn: 'love' },
-        { ch: 'ن', name: 'Noon', sound: 'n', breaks: false, forms: ['ن', 'نـ', 'ـنـ', 'ـن'], word: 'نام', wRoman: 'naam', wEn: 'name' },
-        { ch: 'ں', name: 'Noon Ghunna', sound: 'nose n', breaks: true, forms: ['ں', 'نـ', 'ـنـ', 'ـں'], word: 'ماں', wRoman: 'maan', wEn: 'mother' }
+        { ch: 'ل', name: 'Laam', sound: 'l', breaks: false, forms: ['ل', 'لوگ', 'سلام', 'دل'], word: 'لوگ', wRoman: 'log', wEn: 'people' },
+        { ch: 'م', name: 'Meem', sound: 'm', breaks: false, forms: ['م', 'محبت', 'نماز', 'کام'], word: 'محبت', wRoman: 'mohabbat', wEn: 'love' },
+        { ch: 'ن', name: 'Noon', sound: 'n', breaks: false, forms: ['ن', 'نام', 'انسان', 'دن'], word: 'نام', wRoman: 'naam', wEn: 'name' },
+        { ch: 'ں', name: 'Noon Ghunna', sound: 'nose n', breaks: true, forms: ['ں', 'ماں', 'ہیں', 'یہاں'], word: 'ماں', wRoman: 'maan', wEn: 'mother' }
       ]
     },
     {
       name: 'Waaw, Haa, Hamza & Ye',
       note: 'The key letters that shape Urdu endings and vowels.',
       letters: [
-        { ch: 'و', name: 'Waaw', sound: 'w / oo / o', breaks: true, forms: ['و', 'و', 'ـو', 'ـو'], word: 'وقت', wRoman: 'waqt', wEn: 'time' },
-        { ch: 'ہ', name: 'Choti He', sound: 'h', breaks: false, forms: ['ہ', 'ہـ', 'ـہـ', 'ـہ'], word: 'ہمیشہ', wRoman: 'hamesha', wEn: 'always' },
-        { ch: 'ھ', name: 'Do Chashmi He', sound: '+ breath', breaks: false, forms: ['ھ', 'ـھ', 'ـھـ', 'ـھ'], word: 'بھائی', wRoman: 'bhai', wEn: 'brother' },
-        { ch: 'ء', name: 'Hamza', sound: 'vowel bridge', breaks: true, forms: ['ء', 'ئـ', 'ـئـ', 'ء'], word: 'دعائیں', wRoman: 'duaayein', wEn: 'prayers' },
-        { ch: 'ی', name: 'Choti Ye', sound: 'ee / y', breaks: false, forms: ['ی', 'یـ', 'ـیـ', 'ـی'], word: 'خوشی', wRoman: 'khushi', wEn: 'happiness' },
-        { ch: 'ے', name: 'Bari Ye', sound: 'ay', breaks: true, forms: ['ے', 'ے', 'ـے', 'ـے'], word: 'کیسے', wRoman: 'kaise', wEn: 'how' }
+        { ch: 'و', name: 'Waaw', sound: 'w / oo / o', breaks: true, forms: ['و', 'وقت', 'دوست', 'ہو'], word: 'وقت', wRoman: 'waqt', wEn: 'time' },
+        { ch: 'ہ', name: 'Choti He', sound: 'h', breaks: false, forms: ['ہ', 'ہمیشہ', 'بہت', 'تازہ'], word: 'ہمیشہ', wRoman: 'hamesha', wEn: 'always' },
+        { ch: 'ھ', name: 'Do Chashmi He', sound: '+ breath', breaks: false, forms: ['ھ', 'بھائی', 'کھانا', 'سمجھ'], word: 'بھائی', wRoman: 'bhai', wEn: 'brother' },
+        { ch: 'ء', name: 'Hamza', sound: 'vowel bridge', breaks: true, forms: ['ء', 'آئے', 'دعائیں', 'دعا'], word: 'دعائیں', wRoman: 'duaayein', wEn: 'prayers' },
+        { ch: 'ی', name: 'Choti Ye', sound: 'ee / y', breaks: false, forms: ['ی', 'یاد', 'میرا', 'خوشی'], word: 'خوشی', wRoman: 'khushi', wEn: 'happiness' },
+        { ch: 'ے', name: 'Bari Ye', sound: 'ay', breaks: true, forms: ['ے', 'اچھے', 'کیسے', 'میرے'], word: 'کیسے', wRoman: 'kaise', wEn: 'how' }
       ]
     }
   ];

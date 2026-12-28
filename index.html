@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="paper" data-script="nastaliq">
+<html lang="en" data-theme="paper">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -13,17 +13,15 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
-  <link rel="preload" href="./fonts/NotoNastaliqUrdu-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/JameelNooriNastaleeq.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     (function () {
       try {
         var raw = localStorage.getItem('aasaan_urdu_v1');
         var st = raw ? JSON.parse(raw) : {};
         var th = st.theme === 'dark' ? 'dark' : 'paper';
-        var sc = st.script === 'simple' ? 'simple' : 'nastaliq';
         var fs = Number(st.urduScale) || 1;
         document.documentElement.setAttribute('data-theme', th);
-        document.documentElement.setAttribute('data-script', sc);
         document.documentElement.style.setProperty('--urdu-scale', String(Math.min(1.35, Math.max(0.85, fs))));
         var mc = document.querySelector('meta[name="theme-color"]');
         if (mc) mc.setAttribute('content', th === 'dark' ? '#121817' : '#FAF7F2');

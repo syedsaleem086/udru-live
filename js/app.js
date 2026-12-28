@@ -146,7 +146,7 @@
   function applyThemePrefs() {
     const r = document.documentElement;
     r.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'paper');
-    r.setAttribute('data-script', state.script === 'simple' ? 'simple' : 'nastaliq');
+    r.removeAttribute('data-script');
     r.style.setProperty('--urdu-scale', String(state.urduScale || 1));
     const mc = document.querySelector('meta[name="theme-color"]');
     if (mc) mc.setAttribute('content', state.theme === 'dark' ? '#121817' : '#FAF7F2');
@@ -1926,17 +1926,6 @@
         <section class="card">
           <div class="setting-row">
             <div>
-              <strong>Urdu Font Style</strong>
-              <div class="muted" style="font-size:0.84rem;">Classic Nastaliq (like books) or Simple Naskh (clearer single letters).</div>
-            </div>
-            <div class="row-gap">
-              <button type="button" class="pill-btn ${state.script === 'nastaliq' ? 'is-active' : ''}" data-set-script="nastaliq">Nastaliq</button>
-              <button type="button" class="pill-btn ${state.script === 'simple' ? 'is-active' : ''}" data-set-script="simple">Simple</button>
-            </div>
-          </div>
-
-          <div class="setting-row">
-            <div>
               <strong>Urdu Text Size</strong>
               <div class="ur ur-md" style="color:var(--primary)">میری اردو بہتر ہو رہی ہے</div>
             </div>
@@ -1988,9 +1977,6 @@
         </section>
       `;
 
-      body.querySelectorAll('[data-set-script]').forEach(b => b.addEventListener('click', () => {
-        state.script = b.dataset.setScript; saveState(); applyThemePrefs(); render();
-      }));
       body.querySelectorAll('[data-set-theme]').forEach(b => b.addEventListener('click', () => {
         state.theme = b.dataset.setTheme; saveState(); applyThemePrefs(); render();
       }));

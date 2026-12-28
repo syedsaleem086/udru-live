@@ -1,5 +1,5 @@
 /* Aasaan Urdu - Offline-First Service Worker (Hardened for Cloudflare Pages + Safari/iOS Range) */
-const CACHE_NAME = 'aasaan-urdu-v3';
+const CACHE_NAME = 'aasaan-urdu-v5';
 const MEDIA_CACHE = 'aasaan-urdu-media-v3';
 const NETWORK_TIMEOUT_MS = 4000;
 
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   './js/keyboard.js',
   './js/trace.js',
   './js/app.js',
-  './fonts/NotoNastaliqUrdu-Regular.woff2',
+  './fonts/JameelNooriNastaleeq.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
