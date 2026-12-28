@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper" data-script="nastaliq">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Aasaan Urdu - Simple Urdu Reading &amp; Writing</title>
+  <meta name="description" content="Learn to read fluent Urdu and type accurately on your phone. Clear Nastaliq script, native audio, confusing letter guides, word groups, and interactive typing practice.">
+  <meta name="theme-color" content="#FAF7F2">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Aasaan Urdu">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="preload" href="./fonts/JameelNooriNastaleeq.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('aasaan_urdu_v1');
+        var st = raw ? JSON.parse(raw) : {};
+        var th = st.theme === 'dark' ? 'dark' : 'paper';
+        var sc = st.script === 'simple' ? 'simple' : 'nastaliq';
+        var fs = Number(st.urduScale) || 1;
+        document.documentElement.setAttribute('data-theme', th);
+        document.documentElement.setAttribute('data-script', sc);
+        document.documentElement.style.setProperty('--urdu-scale', String(Math.min(1.35, Math.max(0.85, fs))));
+        var mc = document.querySelector('meta[name="theme-color"]');
+        if (mc) mc.setAttribute('content', th === 'dark' ? '#121817' : '#FAF7F2');
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brandBtn" aria-label="Go to Learn home">
+        <span class="brand-mark" aria-hidden="true">اردو</span>
+        <span class="brand-text">
+          <strong class="brand-name">Aasaan Urdu</strong>
+          <span class="brand-sub">Read &amp; Write Clearly</span>
+        </span>
+      </button>
+
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <button type="button" class="nav-link is-active" data-tab="learn">Learn</button>
+        <button type="button" class="nav-link" data-tab="practice">Practice</button>
+        <button type="button" class="nav-link" data-tab="read">Read &amp; Type</button>
+        <button type="button" class="nav-link" data-tab="notebook">Notebook</button>
+      </nav>
+
+      <div class="topbar-controls">
+        <button type="button" class="icon-pill" id="slowToggleBtn" aria-pressed="false" title="Toggle slow Urdu voice">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span>0.75x</span>
+        </button>
+        <button type="button" class="icon-pill" id="themeToggleBtn" aria-label="Switch light or dark theme" title="Light or dark paper">
+          <span id="themeIcon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="appMain" class="app-main" tabindex="-1"></main>
+
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <button type="button" class="bnav-btn is-active" data-tab="learn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Learn</span>
+    </button>
+    <button type="button" class="bnav-btn" data-tab="practice">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Practice</span>
+    </button>
+    <button type="button" class="bnav-btn" data-tab="read">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Read &amp; Type</span>
+    </button>
+    <button type="button" class="bnav-btn" data-tab="notebook">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Notebook</span>
+      <span class="bnav-badge" id="mistakesBadge" hidden>0</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./js/data_core.js"></script>
+  <script src="./js/data_practice.js"></script>
+  <script src="./js/audio_manifest.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/keyboard.js"></script>
+  <script src="./js/trace.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
