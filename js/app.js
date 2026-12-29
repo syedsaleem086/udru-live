@@ -110,7 +110,17 @@
   const URDU_RUN_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s/]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
 
   function isoUrdu(str) {
-    return esc(str).replace(URDU_RUN_RE, (m) => `<bdi dir="rtl" class="ur-inline">${m}</bdi>`);
+    return esc(str).replace(URDU_RUN_RE, (m) => `<bdi dir="rtl" lang="ur" class="ur-inline">${m}</bdi>`);
+  }
+
+  function normSearchUrdu(s) {
+    return String(s || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[يى]/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/[ةۀھه]/g, 'ہ')
+      .toLowerCase();
   }
 
   function canSpeakOption(text) {
@@ -126,10 +136,10 @@
     if (raw.includes(' / ') && raw.length > 9) {
       const parts = raw.split(' / ').map(s => s.trim());
       const style = isHero ? ' style="min-height:62px;min-width:86px;"' : '';
-      return `<div class="module-badge is-stacked"${style}>${parts.map(p => `<span>${esc(p)}</span>`).join('')}</div>`;
+      return `<div class="module-badge is-stacked" lang="ur" dir="rtl"${style}>${parts.map(p => `<span>${esc(p)}</span>`).join('')}</div>`;
     }
     const style = isHero ? ' style="height:62px;min-width:78px;font-size:calc(1.9rem * var(--urdu-scale))"' : '';
-    return `<div class="module-badge"${style}>${esc(raw)}</div>`;
+    return `<div class="module-badge" lang="ur" dir="rtl"${style}>${esc(raw)}</div>`;
   }
 
   let toastTimer = null;
@@ -137,9 +147,12 @@
     const el = document.getElementById('toast');
     if (!el) return;
     el.textContent = msg;
-    el.hidden = false;
+    el.classList.add('is-shown');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('is-shown');
+      el.textContent = '';
+    }, 2200);
   }
 
   function applyThemePrefs() {
@@ -270,14 +283,14 @@
           <div>
             <div class="hero-kicker">Simple Urdu Reading &amp; Phone Writing</div>
             <h1 class="page-title">Read smoothly. Type with confidence.</h1>
-            <p class="page-sub">Master the tricky Urdu letters (<span class="ur-inline">ن ں ی ے ہ ھ و ء</span>), recognize common words at a glance, and type naturally on your phone.</p>
+            <p class="page-sub">Master the tricky Urdu letters (<bdi dir="rtl" lang="ur" class="ur-inline">ن ں ی ے ہ ھ و ء</bdi>), recognize common words at a glance, and type naturally on your phone.</p>
           </div>
           <div class="row-gap">
             <button type="button" class="btn-primary" id="startNextBtn">Start Learning</button>
             <button type="button" class="btn-secondary" id="openLevelCheckBtn">${state.levelChecked ? 'Change Level' : '10-Sec Level Check'}</button>
           </div>
         </div>
-        <div class="progress-track" aria-label="Course progress">
+        <div class="progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Course progress">
           <div class="progress-fill" style="width:${pct}%"></div>
         </div>
         <div class="row-between mt-12">
@@ -313,7 +326,7 @@
       </div>
       <div class="grid-2">
         <button type="button" class="module-tile ${state.completedLessons.includes('skill_alphabet') ? 'is-done' : ''}" data-open-sub="alphabet">
-          <div class="module-badge">ا ب پ</div>
+          <div class="module-badge" lang="ur" dir="rtl">ا ب پ</div>
           <div class="module-body">
             <div class="module-title">Alphabet &amp; How Letters Join ${state.completedLessons.includes('skill_alphabet') ? '<span class="done-chip">Done</span>' : ''}</div>
             <div class="module-sub">40 Urdu letter shapes, start/middle/end forms, and live word joiner.</div>
@@ -321,7 +334,7 @@
         </button>
 
         <button type="button" class="module-tile ${state.completedLessons.includes('skill_combos') ? 'is-done' : ''}" data-open-sub="combos">
-          <div class="module-badge">بھ کھ</div>
+          <div class="module-badge" lang="ur" dir="rtl">بھ کھ</div>
           <div class="module-body">
             <div class="module-title">Breath Pairs &amp; Word Chunks ${state.completedLessons.includes('skill_combos') ? '<span class="done-chip">Done</span>' : ''}</div>
             <div class="module-sub">${isoUrdu('10 breath pairs with ھ plus high-frequency ی، ے، ں chunks.')}</div>
@@ -329,7 +342,7 @@
         </button>
 
         <button type="button" class="module-tile ${state.completedLessons.includes('skill_families') ? 'is-done' : ''}" data-open-sub="families">
-          <div class="module-badge">میں نے</div>
+          <div class="module-badge" lang="ur" dir="rtl">میں نے</div>
           <div class="module-body">
             <div class="module-title">Glue Words &amp; Word Families ${state.completedLessons.includes('skill_families') ? '<span class="done-chip">Done</span>' : ''}</div>
             <div class="module-sub">${isoUrdu('ہے/ہیں/ہوں، کا/کی/کے and sets like اچھا، اچھی، اچھے.')}</div>
@@ -337,7 +350,7 @@
         </button>
 
         <button type="button" class="module-tile ${state.completedLessons.includes('skill_slips') ? 'is-done' : ''}" data-open-sub="slips">
-          <div class="module-badge">گئی ✓</div>
+          <div class="module-badge" lang="ur" dir="rtl">گئی ✓</div>
           <div class="module-body">
             <div class="module-title">20 Common Phone Slips ${state.completedLessons.includes('skill_slips') ? '<span class="done-chip">Done</span>' : ''}</div>
             <div class="module-sub">${isoUrdu('Fix everyday typos like نہی، گئ، دعاوں، ھم، کہانا at a glance.')}</div>
@@ -345,7 +358,7 @@
         </button>
 
         <button type="button" class="module-tile ${state.completedLessons.includes('skill_vocab') ? 'is-done' : ''}" data-open-sub="vocab">
-          <div class="module-badge">خیریت</div>
+          <div class="module-badge" lang="ur" dir="rtl">خیریت</div>
           <div class="module-body">
             <div class="module-title">Everyday &amp; Islamic Words ${state.completedLessons.includes('skill_vocab') ? '<span class="done-chip">Done</span>' : ''}</div>
             <div class="module-sub">7 real-life sets with 3-step flashcards and hands-free listening.</div>
@@ -353,7 +366,7 @@
         </button>
 
         <button type="button" class="module-tile" data-jump-tab="read">
-          <div class="module-badge">پڑھیں</div>
+          <div class="module-badge" lang="ur" dir="rtl">پڑھیں</div>
           <div class="module-body">
             <div class="module-title">Read Passages &amp; Phone Typing</div>
             <div class="module-sub">Read aloud in word groups and practice typing with live feedback.</div>
@@ -486,7 +499,7 @@
         ${lesson.cards.map(c => `
           <button type="button" class="word-card" data-speak="${esc(c.ur)}">
             <span class="word-tag">${isoUrdu(c.tag)}</span>
-            <span class="ur ur-lg">${c.ur}</span>
+            <span class="ur ur-lg" lang="ur" dir="rtl">${c.ur}</span>
             ${state.showRoman ? `<span class="word-roman">${esc(c.roman)}</span>` : ''}
             <span class="word-en">${esc(c.meaning)}</span>
             <span class="word-note">${isoUrdu(c.note)}</span>
@@ -501,13 +514,13 @@
         <div class="pair-row">
           <div class="pair-cols">
             <button type="button" class="pair-side" data-speak="${esc(p.left.ur)}">
-              <div class="ur ur-md">${p.left.ur}</div>
+              <div class="ur ur-md" lang="ur" dir="rtl">${p.left.ur}</div>
               ${state.showRoman ? `<div class="word-roman">${esc(p.left.roman)}</div>` : ''}
               <div class="word-en">${esc(p.left.meaning)}</div>
             </button>
             <div class="pair-vs">vs</div>
             <button type="button" class="pair-side" data-speak="${esc(p.right.ur)}">
-              <div class="ur ur-md">${p.right.ur}</div>
+              <div class="ur ur-md" lang="ur" dir="rtl">${p.right.ur}</div>
               ${state.showRoman ? `<div class="word-roman">${esc(p.right.roman)}</div>` : ''}
               <div class="word-en">${esc(p.right.meaning)}</div>
             </button>
@@ -572,6 +585,7 @@
               ${item.options.map((opt, oi) => {
                 const isUrduOpt = /[\u0600-\u06FF]/.test(String(opt || ''));
                 let cls = isUrduOpt ? 'quiz-opt ur ur-md' : 'quiz-opt';
+                const langAttr = isUrduOpt ? ' lang="ur" dir="rtl"' : '';
                 if (picked !== undefined) {
                   if (oi === item.answer) cls += ' is-correct';
                   else if (oi === picked) cls += ' is-wrong';
@@ -579,7 +593,7 @@
                 const speakAttr = (picked !== undefined && canSpeakOption(opt))
                   ? `data-speak="${esc(opt)}" title="Tap to hear pronunciation"`
                   : '';
-                return `<button type="button" class="${cls}" data-mq="${qi}" data-mo="${oi}" ${speakAttr}>${opt}</button>`;
+                return `<button type="button" class="${cls}"${langAttr} data-mq="${qi}" data-mo="${oi}" ${speakAttr}>${opt}</button>`;
               }).join('')}
             </div>
             ${picked !== undefined ? `
@@ -625,7 +639,7 @@
       <section class="hero-card">
         <div class="hero-kicker">40 Urdu Letter Shapes</div>
         <h1 class="page-title">Alphabet &amp; How Letters Join</h1>
-        <p class="page-sub">Letters read right-to-left. Dashed cards never connect to the letter after them (<bdi dir="rtl" class="ur-inline">ا آ د ڈ ذ ر ڑ ز ژ و</bdi>).</p>
+        <p class="page-sub">Letters read right-to-left. Dashed cards never connect to the letter after them (<bdi dir="rtl" lang="ur" class="ur-inline">ا آ د ڈ ذ ر ڑ ز ژ و</bdi>).</p>
       </section>
 
       <section class="card mb-12" id="letterInspector">
@@ -643,10 +657,10 @@
         </div>
 
         <div class="forms-strip">
-          <div class="form-cell"><div class="ur ur-lg form-glyph">${sel.forms[0]}</div><div class="form-label">Alone</div></div>
-          <div class="form-cell"><div class="ur ur-lg form-glyph">${sel.forms[1]}</div><div class="form-label">Start</div></div>
-          <div class="form-cell"><div class="ur ur-lg form-glyph">${sel.forms[2]}</div><div class="form-label">Middle</div></div>
-          <div class="form-cell"><div class="ur ur-lg form-glyph">${sel.forms[3]}</div><div class="form-label">End</div></div>
+          <div class="form-cell"><div class="ur ur-lg form-glyph" lang="ur" dir="rtl">${sel.forms[0]}</div><div class="form-label">Alone</div></div>
+          <div class="form-cell"><div class="ur ur-lg form-glyph" lang="ur" dir="rtl">${sel.forms[1]}</div><div class="form-label">Start</div></div>
+          <div class="form-cell"><div class="ur ur-lg form-glyph" lang="ur" dir="rtl">${sel.forms[2]}</div><div class="form-label">Middle</div></div>
+          <div class="form-cell"><div class="ur ur-lg form-glyph" lang="ur" dir="rtl">${sel.forms[3]}</div><div class="form-label">End</div></div>
         </div>
 
         <div class="row-between card-soft">
@@ -655,7 +669,7 @@
             <strong style="margin-left:6px;">${esc(sel.wRoman)}</strong>
             <span class="muted">(${esc(sel.wEn)})</span>
           </div>
-          <button type="button" class="ur ur-md" data-speak="${esc(sel.word)}" style="color:var(--primary)">${sel.word}</button>
+          <button type="button" class="ur ur-md" lang="ur" dir="rtl" data-speak="${esc(sel.word)}" style="color:var(--primary)">${sel.word}</button>
         </div>
       </section>
 
@@ -675,16 +689,16 @@
         <div class="joiner-stage">
           <div class="joiner-pieces">
             ${ui.joinerChars.length
-              ? ui.joinerChars.map(c => `<span class="joiner-piece ${CORE.NON_CONNECTORS.has(c) ? 'is-breaker' : ''}"><span class="ur ur-sm">${c}</span>${CORE.NON_CONNECTORS.has(c) ? '<span class="muted" style="font-size:0.65rem">break</span>' : ''}</span>`).join('')
+              ? ui.joinerChars.map(c => `<span class="joiner-piece ${CORE.NON_CONNECTORS.has(c) ? 'is-breaker' : ''}"><span class="ur ur-sm" lang="ur" dir="rtl">${c}</span>${CORE.NON_CONNECTORS.has(c) ? '<span class="muted" style="font-size:0.65rem">break</span>' : ''}</span>`).join('')
               : '<span class="muted">Tap letters from the grid below to build a word</span>'}
           </div>
-          <div class="ur ur-xl" style="color:var(--primary);min-height:66px;">${joinedWord || '...'}</div>
+          <div class="ur ur-xl" lang="ur" dir="rtl" style="color:var(--primary);min-height:66px;">${joinedWord || '...'}</div>
         </div>
 
         <div class="chip-row" style="margin-bottom:0">
           ${CORE.JOINER_DEMOS.map((d, i) => `
             <button type="button" class="pill-btn" data-demo="${i}">
-              <span class="ur-inline">${d.word}</span> ${esc(d.roman)}
+              <bdi dir="rtl" lang="ur" class="ur-inline">${d.word}</bdi> ${esc(d.roman)}
             </button>
           `).join('')}
         </div>
@@ -699,7 +713,7 @@
           <div class="rtl-letter-row">
             ${fam.letters.map((lt, li) => `
               <button type="button" class="letter-tile ${lt.breaks ? 'is-breaker' : ''} ${sel.ch === lt.ch ? 'is-selected' : ''}" data-fi="${fi}" data-li="${li}">
-                <span class="ur ur-lg">${lt.ch}</span>
+                <span class="ur ur-lg" lang="ur" dir="rtl">${lt.ch}</span>
                 <span class="letter-sound">${esc(lt.sound)}</span>
               </button>
             `).join('')}
@@ -759,7 +773,7 @@
         ${group.items.map(it => `
           <div class="card">
             <div class="row-between mb-12">
-              <span class="ur ur-lg" style="color:var(--primary)">${it.combo}</span>
+              <span class="ur ur-lg" lang="ur" dir="rtl" style="color:var(--primary)">${it.combo}</span>
               <span class="word-tag">${esc(it.sound)}</span>
             </div>
             <div class="row-gap">
@@ -769,7 +783,7 @@
                     ${state.showRoman ? `<strong style="display:block;font-size:0.84rem;color:var(--primary)">${esc(w.r)}</strong>` : ''}
                     <span class="muted" style="font-size:0.78rem">${esc(w.e)}</span>
                   </span>
-                  <span class="ur ur-md">${w.ur}</span>
+                  <span class="ur ur-md" lang="ur" dir="rtl">${w.ur}</span>
                 </button>
               `).join('')}
             </div>
@@ -792,7 +806,7 @@
       <section class="hero-card">
         <div class="hero-kicker">Everyday Building Blocks</div>
         <h1 class="page-title">Glue Words &amp; Word Families</h1>
-        <p class="page-sub">Learn words in natural sets (<span class="ur-inline">اچھا، اچھی، اچھے</span>) instead of memorizing dry grammar rules.</p>
+        <p class="page-sub">Learn words in natural sets (<bdi dir="rtl" lang="ur" class="ur-inline">اچھا، اچھی، اچھے</bdi>) instead of memorizing dry grammar rules.</p>
       </section>
 
       <div class="section-head">
@@ -806,7 +820,7 @@
             <div class="row-gap" style="direction:rtl;justify-content:flex-start;">
               ${f.forms.map(x => `
                 <button type="button" class="word-card" style="flex:1;min-width:86px;padding:10px 6px;" data-speak="${esc(x.ur)}">
-                  <span class="ur ur-md">${x.ur}</span>
+                  <span class="ur ur-md" lang="ur" dir="rtl">${x.ur}</span>
                   ${state.showRoman ? `<span class="word-roman" style="font-size:0.8rem">${esc(x.r)}</span>` : ''}
                   <span class="word-en" style="font-size:0.72rem">${esc(x.tag)}</span>
                 </button>
@@ -825,10 +839,10 @@
           <div class="card row-between" style="align-items:flex-start;">
             <div>
               <div style="font-weight:700;">${state.showRoman ? esc(w.roman) + ' - ' : ''}${esc(w.en)}</div>
-              <button type="button" class="ur ur-sm" data-speak="${esc(w.ex)}" style="color:var(--primary);display:block;text-align:right;margin-top:4px;">${w.ex}</button>
+              <button type="button" class="ur ur-sm" lang="ur" dir="rtl" data-speak="${esc(w.ex)}" style="color:var(--primary);display:block;text-align:right;margin-top:4px;">${w.ex}</button>
               <div class="muted" style="font-size:0.8rem">${esc(w.exEn)}</div>
             </div>
-            <button type="button" class="module-badge" style="min-width:64px;height:56px;" data-speak="${esc(w.ur)}">${w.ur}</button>
+            <button type="button" class="module-badge" lang="ur" dir="rtl" style="min-width:64px;height:56px;" data-speak="${esc(w.ur)}">${w.ur}</button>
           </div>
         `).join('')}
       </div>
@@ -850,10 +864,10 @@
       <div class="grid-2">
         ${CORE.COMMON_SLIPS.map(s => `
           <div class="slip-card">
-            <div class="slip-wrong"><span class="ur ur-md">${s.wrong}</span></div>
+            <div class="slip-wrong"><span class="ur ur-md" lang="ur" dir="rtl">${s.wrong}</span></div>
             <div class="slip-arrow">&rarr;</div>
             <button type="button" class="slip-right" data-speak="${esc(s.right)}">
-              <div class="ur ur-md">${s.right}</div>
+              <div class="ur ur-md" lang="ur" dir="rtl">${s.right}</div>
               ${state.showRoman ? `<div style="font-size:0.76rem;font-weight:600;">${esc(s.roman)} (${esc(s.en)})</div>` : ''}
             </button>
             <div class="slip-why row-between">
@@ -908,13 +922,18 @@
 
     function getFilteredList() {
       const cat = PRAC.VOCAB_CATEGORIES.find(c => c.id === ui.vocabCat) || PRAC.VOCAB_CATEGORIES[0];
-      const query = ui.vocabSearch.trim().toLowerCase();
-      const list = query
-        ? PRAC.VOCAB_CATEGORIES.flatMap(c => c.words).filter(w =>
-            w.ur.includes(query) || w.roman.toLowerCase().includes(query) || w.en.toLowerCase().includes(query)
-          )
+      const rawQuery = ui.vocabSearch.trim();
+      const query = normSearchUrdu(rawQuery);
+      const list = rawQuery
+        ? (query
+            ? PRAC.VOCAB_CATEGORIES.flatMap(c => c.words).filter(w =>
+                normSearchUrdu(w.ur).includes(query) ||
+                normSearchUrdu(w.roman).includes(query) ||
+                normSearchUrdu(w.en).includes(query)
+              )
+            : [])
         : cat.words;
-      return { cat, query, list };
+      return { cat, query: rawQuery, list };
     }
 
     function syncHeaderBtns() {
@@ -939,7 +958,7 @@
           <div class="chip-row">
             ${PRAC.VOCAB_CATEGORIES.map(c => `
               <button type="button" class="pill-btn ${c.id === cat.id ? 'is-active' : ''}" data-vcat="${c.id}">
-                ${esc(c.title)} <bdi dir="rtl" class="ur-inline" style="font-size:1.1em">${c.urdu}</bdi>
+                ${esc(c.title)} <bdi dir="rtl" lang="ur" class="ur-inline" style="font-size:1.1em">${c.urdu}</bdi>
               </button>
             `).join('')}
           </div>
@@ -952,7 +971,7 @@
                 <span class="section-meta">${ui.vocabIdx + 1} / ${list.length}</span>
                 <button type="button" class="pill-btn" id="starCardBtn">${isWordSaved(cur.ur) ? 'Saved ★' : 'Save ☆'}</button>
               </div>
-              <button type="button" class="ur ur-xl" data-speak="${esc(cur.ur)}" style="color:var(--primary)">${cur.ur}</button>
+              <button type="button" class="ur ur-xl" lang="ur" dir="rtl" data-speak="${esc(cur.ur)}" style="color:var(--primary)">${cur.ur}</button>
               <div class="row-gap">
                 ${speakBtn(cur.ur, 'Listen')}
                 ${ui.vocabStep < 2
@@ -964,7 +983,7 @@
                   <div class="word-roman" style="font-size:1.05rem">${esc(cur.roman)}</div>
                   ${ui.vocabStep >= 2 ? `
                     <div style="font-weight:650;margin-top:4px;">${esc(cur.en)}</div>
-                    <button type="button" class="ur ur-md" data-speak="${esc(cur.ex)}" style="color:var(--primary);margin-top:8px;">${cur.ex}</button>
+                    <button type="button" class="ur ur-md" lang="ur" dir="rtl" data-speak="${esc(cur.ex)}" style="color:var(--primary);margin-top:8px;">${cur.ex}</button>
                     <div class="muted" style="font-size:0.84rem">${esc(cur.exEn)}</div>
                   ` : ''}
                 </div>
@@ -983,10 +1002,10 @@
                       ${state.showRoman ? `<div class="word-roman">${esc(w.roman)}</div>` : ''}
                       <div style="font-weight:700;">${esc(w.en)}</div>
                     </div>
-                    <button type="button" class="ur ur-lg" data-speak="${esc(w.ur)}" style="color:var(--primary)">${w.ur}</button>
+                    <button type="button" class="ur ur-lg" lang="ur" dir="rtl" data-speak="${esc(w.ur)}" style="color:var(--primary)">${w.ur}</button>
                   </div>
                   <div class="row-between mt-12" style="border-top:1px solid var(--border);padding-top:10px;">
-                    <button type="button" class="ur ur-sm" data-speak="${esc(w.ex)}" style="text-align:right">${w.ex}</button>
+                    <button type="button" class="ur ur-sm" lang="ur" dir="rtl" data-speak="${esc(w.ex)}" style="text-align:right">${w.ex}</button>
                     <button type="button" class="pill-btn" style="min-height:32px;font-size:0.78rem" data-save-w="${esc(w.ur)}">${isWordSaved(w.ur) ? '★' : '☆'}</button>
                   </div>
                 </div>
@@ -1132,7 +1151,7 @@
             const speakAttr = (ui.spellAnswered !== null && canSpeakOption(opt, oi === q.answer))
               ? `data-speak="${esc(opt)}" title="Tap to hear pronunciation"`
               : '';
-            return `<button type="button" class="${cls}" data-so="${oi}" ${speakAttr}>${opt}</button>`;
+            return `<button type="button" class="${cls}" lang="ur" dir="rtl" data-so="${oi}" ${speakAttr}>${opt}</button>`;
           }).join('')}
         </div>
         ${ui.spellAnswered !== null ? `
@@ -1211,13 +1230,13 @@
             const speakAttr = (ui.listenAnswered !== null && canSpeakOption(opt, oi === item.answer))
               ? `data-speak="${esc(opt)}" title="Tap to hear pronunciation"`
               : '';
-            return `<button type="button" class="${cls}" data-lo="${oi}" ${speakAttr}>${opt}</button>`;
+            return `<button type="button" class="${cls}" lang="ur" dir="rtl" data-lo="${oi}" ${speakAttr}>${opt}</button>`;
           }).join('')}
         </div>
         ${ui.listenAnswered !== null ? `
           <div class="feedback-banner ${ui.listenAnswered === item.answer ? 'is-good' : 'is-bad'}" style="text-align:left;">
             <strong>${ui.listenAnswered === item.answer ? 'Spot on!' : 'Listen closely:'}</strong>
-            <span class="ur-inline">${item.options[item.answer]}</span> (${esc(item.roman)} - ${esc(item.en)})
+            <bdi dir="rtl" lang="ur" class="ur-inline">${item.options[item.answer]}</bdi> (${esc(item.roman)} - ${esc(item.en)})
           </div>
           <div style="text-align:right">
             <button type="button" class="btn-primary" id="nextListenBtn">Next Clip &rarr;</button>
@@ -1274,13 +1293,13 @@
 
         <div class="tile-tray" aria-label="Your Urdu sentence">
           ${ui.buildPicked.length
-            ? ui.buildPicked.map((p, pi) => `<button type="button" class="word-tile ur ur-md" data-unpick="${pi}">${p.text}</button>`).join('')
+            ? ui.buildPicked.map((p, pi) => `<button type="button" class="word-tile ur ur-md" lang="ur" dir="rtl" data-unpick="${pi}">${p.text}</button>`).join('')
             : '<span class="muted" style="direction:ltr;font-size:0.86rem;">Tap Urdu words below in right-to-left order...</span>'}
         </div>
 
         <div class="row-gap" style="direction:rtl;justify-content:center;margin:14px 0;">
           ${ui.buildPool.map(p => `
-            <button type="button" class="word-tile ur ur-md" data-pick="${p.id}" ${usedIds.has(p.id) ? 'disabled style="opacity:0.35"' : ''}>${p.text}</button>
+            <button type="button" class="word-tile ur ur-md" lang="ur" dir="rtl" data-pick="${p.id}" ${usedIds.has(p.id) ? 'disabled style="opacity:0.35"' : ''}>${p.text}</button>
           `).join('')}
         </div>
 
@@ -1288,7 +1307,7 @@
           <div class="feedback-banner ${ui.buildResult === 'ok' ? 'is-good' : 'is-bad'}">
             ${ui.buildResult === 'ok'
               ? '<strong>Beautiful!</strong> That reads naturally in Urdu.'
-              : `<strong>Almost!</strong> Right order: <span class="ur-inline">${target}</span>`}
+              : `<strong>Almost!</strong> Right order: <bdi dir="rtl" lang="ur" class="ur-inline">${target}</bdi>`}
           </div>
         ` : ''}
 
@@ -1358,7 +1377,7 @@
         <div class="rtl-letter-row mb-12" style="justify-content:center;">
           ${letters.map((lt, i) => `
             <button type="button" class="pill-btn ${i === ui.traceIdx ? 'is-active' : ''}" data-tidx="${i}" style="min-width:50px;">
-              <span class="ur ur-sm">${lt.ch}</span>
+              <span class="ur ur-sm" lang="ur" dir="rtl">${lt.ch}</span>
               ${state.tracedLetters.includes(lt.ch) ? '✓' : ''}
             </button>
           `).join('')}
@@ -1394,7 +1413,7 @@
           </div>
           <div class="row-gap">
             <button type="button" class="pill-btn ${ui.readSub === 'read' ? 'is-active' : ''}" data-rsub="read">Read Passages</button>
-            <button type="button" class="pill-btn ${ui.readSub === 'type' ? 'is-active' : ''}" data-rsub="type">Phone Typing Lab</button>
+            <button type="button" class="pill-btn ${ui.readSub === 'type' ? 'is-active' : ''}" data-rsub="type">Phone Typing Practice</button>
           </div>
         </div>
       </section>
@@ -1438,10 +1457,10 @@
           </div>
         </div>
 
-        <div class="passage-text">
+        <div class="passage-text" lang="ur" dir="rtl">
           ${ui.passageGroups
-            ? p.chunks.map((c, ci) => `<button type="button" class="chunk-pill chunk-c${ci % 5} ur ur-lg" data-speak="${esc(c.ur)}" title="Tap to hear this group">${c.ur}</button>`).join(' ')
-            : `<div class="ur ur-lg">${p.ur}</div>`}
+            ? p.chunks.map((c, ci) => `<button type="button" class="chunk-pill chunk-c${ci % 5} ur ur-lg" lang="ur" dir="rtl" data-speak="${esc(c.ur)}" title="Tap to hear this group">${c.ur}</button>`).join(' ')
+            : `<div class="ur ur-lg" lang="ur" dir="rtl">${p.ur}</div>`}
         </div>
 
         <div class="row-between">
@@ -1458,7 +1477,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:4px;">
               ${p.words.map(w => `
                 <button type="button" class="gloss-chip" data-speak="${esc(w.ur)}">
-                  <span class="ur ur-sm" style="color:var(--primary)">${w.ur}</span>
+                  <span class="ur ur-sm" lang="ur" dir="rtl" style="color:var(--primary)">${w.ur}</span>
                   <span style="font-size:0.8rem">${state.showRoman ? `<strong>${esc(w.r)}</strong> - ` : ''}${isoUrdu(w.e)}</span>
                 </button>
               `).join('')}
@@ -1494,7 +1513,7 @@
       ui.readSub = 'type';
       ui.typeSub = 'free';
       ui.freeInput = '';
-      showToast('Passage pinned as target in Typing Lab!');
+      showToast('Passage pinned as target in Typing Practice!');
       render();
     });
   }
@@ -1522,7 +1541,7 @@
           <div style="font-size:1.05rem;font-weight:700;margin-bottom:4px;">Type in Urdu: "${esc(d.en)}"</div>
           ${state.showRoman ? `<div class="word-roman mb-12">${esc(d.roman)}</div>` : ''}
 
-          <textarea class="urdu-input" id="dictInput" rows="2" placeholder="یہاں اردو لکھیں...">${esc(ui.dictInput)}</textarea>
+          <textarea class="urdu-input" id="dictInput" lang="ur" dir="rtl" rows="2" placeholder="یہاں اردو لکھیں...">${esc(ui.dictInput)}</textarea>
 
           <div class="row-between mt-12">
             <button type="button" class="btn-secondary" id="prevDictBtn">&larr; Prev</button>
@@ -1564,7 +1583,7 @@
               </div>
               <div style="font-size:0.9rem;margin-top:6px;">${esc(ui.pinnedPassage.en)}</div>
               ${state.showRoman ? `<div class="word-roman" style="font-size:0.84rem;margin-top:2px;">${esc(ui.pinnedPassage.roman)}</div>` : ''}
-              ${ui.pinnedShowUrdu ? `<div class="ur ur-md" style="color:var(--primary);margin-top:6px;text-align:right;">${ui.pinnedPassage.ur}</div>` : ''}
+              ${ui.pinnedShowUrdu ? `<div class="ur ur-md" lang="ur" dir="rtl" style="color:var(--primary);margin-top:6px;text-align:right;">${ui.pinnedPassage.ur}</div>` : ''}
               <div class="row-gap mt-12">
                 <button type="button" class="btn-primary" id="checkPinnedBtn">Check Spelling</button>
               </div>
@@ -1572,7 +1591,7 @@
             </div>
           ` : ''}
 
-          <textarea class="urdu-input" id="freeInput" rows="3" placeholder="اپنا اردو پیغام یہاں لکھیں...">${esc(ui.freeInput)}</textarea>
+          <textarea class="urdu-input" id="freeInput" lang="ur" dir="rtl" rows="3" placeholder="اپنا اردو پیغام یہاں لکھیں...">${esc(ui.freeInput)}</textarea>
           <div id="liveSlipsBox" class="mt-12"></div>
           <div id="freeKbMount"></div>
         </section>
@@ -1675,7 +1694,7 @@
         }
         slipBox.innerHTML = found.map(s => `
           <div class="feedback-banner is-bad row-between" style="margin-bottom:6px;">
-            <span>Caught <bdi dir="rtl" class="ur-inline"><strong>${esc(s.wrong)}</strong></bdi> &rarr; should be <bdi dir="rtl" class="ur-inline"><strong>${esc(s.right)}</strong></bdi> (${isoUrdu(s.why)})</span>
+            <span>Caught <bdi dir="rtl" lang="ur" class="ur-inline"><strong>${esc(s.wrong)}</strong></bdi> &rarr; should be <bdi dir="rtl" lang="ur" class="ur-inline"><strong>${esc(s.right)}</strong></bdi> (${isoUrdu(s.why)})</span>
             <button type="button" class="pill-btn" data-fix-wrong="${esc(s.wrong)}" data-fix-right="${esc(s.right)}">Fix</button>
           </div>
         `).join('');
@@ -1707,7 +1726,7 @@
       });
       body.querySelector('#micFreeBtn').addEventListener('click', () => {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { showToast('Voice typing is supported in Chrome / Android browsers.'); return; }
+        if (!SR) { showToast('Voice typing works in supported browsers (such as Chrome).'); return; }
         try {
           const rec = new SR();
           rec.lang = 'ur-PK';
@@ -1744,14 +1763,14 @@
     if (res.exact) {
       return `
         <div class="feedback-banner is-good mt-12">
-          <strong>Exact match!</strong> <bdi dir="rtl" class="ur-inline">${esc(d.ur)}</bdi> is 100% right.
+          <strong>Exact match!</strong> <bdi dir="rtl" lang="ur" class="ur-inline">${esc(d.ur)}</bdi> is 100% right.
         </div>
       `;
     }
     return `
       <div class="feedback-banner is-bad mt-12">
         <div class="row-between">
-          <div><strong>Expected spelling:</strong> <span class="ur ur-md" style="color:var(--ink)">${esc(d.ur)}</span></div>
+          <div><strong>Expected spelling:</strong> <span class="ur ur-md" lang="ur" dir="rtl" style="color:var(--ink)">${esc(d.ur)}</span></div>
           <span class="section-meta" style="color:inherit;font-weight:700;">${res.score}% match</span>
         </div>
         <div class="diff-chars">
@@ -1816,7 +1835,7 @@
           <div class="card mb-12">
             <div class="row-between">
               <div>
-                <div class="ur ur-lg mistake-word" style="color:var(--primary)">${esc(m.right)}</div>
+                <div class="ur ur-lg mistake-word" lang="ur" dir="rtl" style="color:var(--primary)">${esc(m.right)}</div>
                 ${m.roman ? `<div class="word-roman">${esc(m.roman)}</div>` : ''}
                 ${m.en ? `<div style="font-size:0.88rem">${isoUrdu(m.en)}</div>` : ''}
                 ${m.why ? `<div class="muted" style="font-size:0.83rem;margin-top:4px;">${isoUrdu(m.why)}</div>` : ''}
@@ -1869,7 +1888,7 @@
                   <div style="font-weight:650">${esc(w.en)}</div>
                 </div>
                 <div class="row-gap">
-                  <button type="button" class="ur ur-lg" data-speak="${esc(w.ur)}" style="color:var(--primary)">${w.ur}</button>
+                  <button type="button" class="ur ur-lg" lang="ur" dir="rtl" data-speak="${esc(w.ur)}" style="color:var(--primary)">${w.ur}</button>
                   <button type="button" class="pill-btn" data-rm-saved="${i}" aria-label="Remove">✕</button>
                 </div>
               </div>
@@ -1950,12 +1969,12 @@
           <div class="setting-row">
             <div>
               <strong>Urdu Text Size</strong>
-              <div class="ur ur-md" style="color:var(--primary)">میری اردو بہتر ہو رہی ہے</div>
+              <div class="ur ur-md" lang="ur" dir="rtl" style="color:var(--primary)">میری اردو بہتر ہو رہی ہے</div>
             </div>
             <div class="row-gap">
-              <button type="button" class="pill-btn" id="fsDownBtn">A-</button>
+              <button type="button" class="pill-btn" id="fsDownBtn" aria-label="Decrease Urdu text size" title="Decrease Urdu text size">A-</button>
               <span style="min-width:44px;text-align:center;font-weight:600;">${Math.round(state.urduScale * 100)}%</span>
-              <button type="button" class="pill-btn" id="fsUpBtn">A+</button>
+              <button type="button" class="pill-btn" id="fsUpBtn" aria-label="Increase Urdu text size" title="Increase Urdu text size">A+</button>
             </div>
           </div>
 
@@ -1988,7 +2007,7 @@
 
           <div class="setting-row">
             <div>
-              <strong>Reset Local Progress</strong>
+              <strong>Reset Saved Progress</strong>
               <div class="muted" style="font-size:0.84rem;">Clears completed lessons, mistakes, and saved words on this device.</div>
             </div>
             <button type="button" class="pill-btn" id="resetAllBtn" style="color:var(--bad);border-color:var(--bad)">Reset</button>
@@ -2018,7 +2037,7 @@
         state.showKbHints = !state.showKbHints; saveState(); render();
       });
       body.querySelector('#resetAllBtn').addEventListener('click', () => {
-        if (confirm('Reset all local progress and saved words?')) {
+        if (confirm('Reset all saved progress and words on this device?')) {
           state = Object.assign({}, DEFAULT_STATE);
           saveState(); applyThemePrefs(); render();
           showToast('Progress cleared');

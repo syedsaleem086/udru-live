@@ -33,7 +33,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <button type="button" class="brand" id="brandBtn" aria-label="Go to Learn home">
+      <button type="button" class="brand" id="brandBtn" title="Go to Learn home">
         <span class="brand-mark" dir="rtl" lang="ur" aria-hidden="true">اردو</span>
         <span class="brand-text">
           <strong class="brand-name">Aasaan Urdu</strong>
@@ -49,7 +49,7 @@
       </nav>
 
       <div class="topbar-controls">
-        <button type="button" class="icon-pill" id="slowToggleBtn" aria-pressed="false" title="Toggle slow Urdu voice">
+        <button type="button" class="icon-pill" id="slowToggleBtn" aria-pressed="false" title="Switch slow Urdu voice" aria-label="0.75x slow Urdu voice">
           <span class="pill-dot" aria-hidden="true"></span>
           <span>0.75x</span>
         </button>
@@ -82,7 +82,7 @@
     </button>
   </nav>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script src="./js/data_core.js"></script>
   <script src="./js/data_practice.js"></script>
