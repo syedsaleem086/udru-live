@@ -18,7 +18,7 @@
     head.className = 'trace-head';
     head.innerHTML = `
       <div>
-        <div class="trace-title"><span class="ur-inline">${letterObj.ch}</span> ${letterObj.name}</div>
+        <div class="trace-title"><bdi dir="rtl" lang="ur" class="ur-inline">${letterObj.ch}</bdi> ${letterObj.name}</div>
         <div class="trace-hint">${letterObj.hint}</div>
       </div>
       <div class="trace-actions">

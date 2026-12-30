@@ -1149,7 +1149,7 @@ button, a, [role="button"] {
   position: fixed;
   left: 50%;
   bottom: 80px;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(8px);
   background: var(--ink);
   color: var(--bg);
   padding: 10px 18px;
@@ -1158,8 +1158,14 @@ button, a, [role="button"] {
   font-weight: 600;
   box-shadow: 0 6px 20px rgba(0,0,0,0.2);
   z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
-.toast[hidden] { display: none; }
+.toast.is-shown {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 
 .muted { color: var(--ink-muted); }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -1176,5 +1182,64 @@ button, a, [role="button"] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root,
+  html[data-theme="dark"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-soft: #f5f5f5;
+    --border: #cccccc;
+    --border-strong: #999999;
+    --ink: #111111;
+    --ink-muted: #333333;
+    --text: #111111;
+    --muted: #333333;
+    --primary: #0b5a4b;
+    --primary-soft: #eef5f3;
+    --primary-ink: #111111;
+    --accent: #7a460b;
+    --accent-soft: #f7f1e8;
+    --good: #125c39;
+    --good-soft: #edf7f1;
+    --bad: #8e241b;
+    --bad-soft: #fbefee;
+    --shadow: none;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .topbar,
+  .bottom-nav,
+  .toast {
+    display: none !important;
+  }
+
+  .app-main {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .card,
+  .hero-card,
+  .module-tile,
+  .passage-text {
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .btn-primary,
+  .pill-btn.is-active {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: 1px solid #111111 !important;
   }
 }
