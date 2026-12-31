@@ -1,31 +1,88 @@
 /* Aasaan Urdu - Main Application Controller (Simple, Clean, Zero Clutter, Zero Jargon) */
 (function () {
-  'use strict';
-
   const STORAGE_KEY = 'aasaan_urdu_v1';
+  const DRAFT_KEY = 'aasaan_urdu_draft_v1';
   const CORE = window.URDU_CORE;
   const PRAC = window.URDU_PRACTICE;
 
-  const DEFAULT_STATE = {
-    theme: 'paper',
-    script: 'nastaliq',
-    urduScale: 1,
-    showRoman: true,
-    showKbHints: true,
-    slowAudio: false,
-    completedLessons: [],
-    completedPassages: [],
-    tracedLetters: [],
-    savedWords: [],
-    mistakes: [], // [{ right, roman, en, why, clears: 0 }]
-    dailyDoneDate: '',
-    dailyChecks: [],
-    levelChecked: false,
-    recommendedStart: 'confusing'
-  };
+  function createDefaultState() {
+    return {
+      schemaVersion: 1,
+      theme: 'paper',
+      script: 'nastaliq',
+      urduScale: 1,
+      showRoman: true,
+      showKbHints: true,
+      slowAudio: false,
+      completedLessons: [],
+      completedPassages: [],
+      tracedLetters: [],
+      savedWords: [],
+      mistakes: [], // [{ right, roman, en, why, clears: 0 }]
+      dailyDoneDate: '',
+      dailyChecks: [],
+      levelChecked: false,
+      recommendedStart: 'confusing'
+    };
+  }
+
+  function clampScale(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return 1;
+    return Math.min(1.35, Math.max(0.85, Math.round(n * 100) / 100));
+  }
+
+  function sanitizeState(raw) {
+    const base = createDefaultState();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+    base.theme = raw.theme === 'dark' ? 'dark' : 'paper';
+    base.script = typeof raw.script === 'string' ? raw.script : 'nastaliq';
+    base.urduScale = clampScale(raw.urduScale);
+    base.showRoman = raw.showRoman !== false;
+    base.showKbHints = raw.showKbHints !== false;
+    base.slowAudio = Boolean(raw.slowAudio);
+    base.completedLessons = Array.isArray(raw.completedLessons)
+      ? Array.from(new Set(raw.completedLessons.filter((x) => typeof x === 'string')))
+      : [];
+    base.completedPassages = Array.isArray(raw.completedPassages)
+      ? Array.from(new Set(raw.completedPassages.filter((x) => typeof x === 'string')))
+      : [];
+    base.tracedLetters = Array.isArray(raw.tracedLetters)
+      ? Array.from(new Set(raw.tracedLetters.filter((x) => typeof x === 'string')))
+      : [];
+    base.savedWords = Array.isArray(raw.savedWords)
+      ? raw.savedWords
+          .filter((w) => w && typeof w === 'object' && typeof w.ur === 'string' && w.ur.trim())
+          .map((w) => ({
+            ur: String(w.ur),
+            roman: typeof w.roman === 'string' ? w.roman : '',
+            en: typeof w.en === 'string' ? w.en : ''
+          }))
+      : [];
+    base.mistakes = Array.isArray(raw.mistakes)
+      ? raw.mistakes
+          .filter((m) => m && typeof m === 'object' && typeof m.right === 'string' && m.right.trim())
+          .map((m) => ({
+            right: String(m.right),
+            roman: typeof m.roman === 'string' ? m.roman : '',
+            en: typeof m.en === 'string' ? m.en : '',
+            why: typeof m.why === 'string' ? m.why : '',
+            clears: Math.max(0, Math.min(3, Math.floor(Number(m.clears) || 0)))
+          }))
+      : [];
+    base.dailyDoneDate = typeof raw.dailyDoneDate === 'string' ? raw.dailyDoneDate : '';
+    base.dailyChecks = Array.isArray(raw.dailyChecks)
+      ? Array.from(new Set(raw.dailyChecks.filter((x) => typeof x === 'string')))
+      : [];
+    base.levelChecked = Boolean(raw.levelChecked);
+    base.recommendedStart = typeof raw.recommendedStart === 'string' ? raw.recommendedStart : 'confusing';
+    return base;
+  }
 
   let state = loadState();
   let route = { tab: 'learn', sub: 'home', item: null };
+  let activeSpeechRec = null;
+  let storageWarned = false;
 
   // Ephemeral UI state
   let ui = {
@@ -45,6 +102,7 @@
     dictIdx: 0,
     dictInput: '',
     dictResult: null,
+    showDictHint: false,
     freeInput: '',
     pinnedPassage: null,
     pinnedResult: null,
@@ -71,18 +129,81 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return Object.assign({}, DEFAULT_STATE);
-      return Object.assign({}, DEFAULT_STATE, JSON.parse(raw));
-    } catch (_) {
-      return Object.assign({}, DEFAULT_STATE);
+      if (!raw) return createDefaultState();
+      return sanitizeState(JSON.parse(raw));
+    } catch {
+      return createDefaultState();
     }
   }
 
-  function saveState() {
+  function mergePersisted(remote, local) {
+    if (!remote) return local;
+    const merged = Object.assign({}, local);
+    merged.completedLessons = Array.from(new Set(remote.completedLessons.concat(local.completedLessons)));
+    merged.completedPassages = Array.from(new Set(remote.completedPassages.concat(local.completedPassages)));
+    merged.tracedLetters = Array.from(new Set(remote.tracedLetters.concat(local.tracedLetters)));
+    if (remote.dailyDoneDate === local.dailyDoneDate) {
+      merged.dailyChecks = Array.from(new Set(remote.dailyChecks.concat(local.dailyChecks)));
+    }
+    return merged;
+  }
+
+  function saveState(opts) {
+    const skipMerge = Boolean(opts && opts.overwrite);
     try {
+      if (!skipMerge) {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const remote = sanitizeState(JSON.parse(raw));
+          state = mergePersisted(remote, state);
+        }
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
+    } catch {
+      if (!storageWarned) {
+        storageWarned = true;
+        showToast('Device storage is restricted; progress will stay active for this session.');
+      }
+    }
     updateBadges();
+  }
+
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+        dictIdx: ui.dictIdx,
+        dictInput: ui.dictInput,
+        freeInput: ui.freeInput,
+        readSub: ui.readSub,
+        typeSub: ui.typeSub,
+        pracMode: ui.pracMode,
+        nbSub: ui.nbSub
+      }));
+    } catch { /* ignore private-mode quota */ }
+  }
+
+  function restoreDraft() {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.dictIdx === 'number' && d.dictIdx >= 0) ui.dictIdx = Math.floor(d.dictIdx);
+      if (typeof d.dictInput === 'string') ui.dictInput = d.dictInput;
+      if (typeof d.freeInput === 'string') ui.freeInput = d.freeInput;
+      if (d.readSub === 'read' || d.readSub === 'type') ui.readSub = d.readSub;
+      if (d.typeSub === 'dictation' || d.typeSub === 'free') ui.typeSub = d.typeSub;
+      if (['spelling', 'listen', 'build', 'trace'].includes(d.pracMode)) ui.pracMode = d.pracMode;
+      if (['mistakes', 'saved', 'plan', 'settings'].includes(d.nbSub)) ui.nbSub = d.nbSub;
+    } catch { /* ignore */ }
+  }
+
+  function abortSpeechRec() {
+    if (activeSpeechRec) {
+      const rec = activeSpeechRec;
+      activeSpeechRec = null;
+      try { rec.abort(); } catch { /* ignore */ }
+    }
   }
 
   function todayStr() {
@@ -104,13 +225,14 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  const URDU_RUN_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s/]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+  const URDU_RUN_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200C\u200D]+(?:[\s/]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200C\u200D]+)*/g;
 
   function isoUrdu(str) {
-    return esc(str).replace(URDU_RUN_RE, (m) => `<bdi dir="rtl" lang="ur" class="ur-inline">${m}</bdi>`);
+    return esc(str).replace(URDU_RUN_RE, (m) => `<bdi dir="rtl" lang="ur" translate="no" class="ur-inline notranslate">${m}</bdi>`);
   }
 
   function normSearchUrdu(s) {
@@ -136,34 +258,38 @@
     if (raw.includes(' / ') && raw.length > 9) {
       const parts = raw.split(' / ').map(s => s.trim());
       const style = isHero ? ' style="min-height:62px;min-width:86px;"' : '';
-      return `<div class="module-badge is-stacked" lang="ur" dir="rtl"${style}>${parts.map(p => `<span>${esc(p)}</span>`).join('')}</div>`;
+      return `<div class="module-badge is-stacked notranslate" lang="ur" dir="rtl" translate="no"${style}>${parts.map(p => `<span>${esc(p)}</span>`).join('')}</div>`;
     }
-    const style = isHero ? ' style="height:62px;min-width:78px;font-size:calc(1.9rem * var(--urdu-scale))"' : '';
-    return `<div class="module-badge" lang="ur" dir="rtl"${style}>${esc(raw)}</div>`;
+    const style = isHero ? ' style="min-height:62px;min-width:78px;font-size:calc(1.9rem * var(--urdu-scale))"' : '';
+    return `<div class="module-badge notranslate" lang="ur" dir="rtl" translate="no"${style}>${esc(raw)}</div>`;
   }
 
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById('toast');
     if (!el) return;
-    el.textContent = msg;
+    el.textContent = String(msg || '');
     el.classList.add('is-shown');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.classList.remove('is-shown');
       el.textContent = '';
-    }, 2200);
+    }, 4200);
   }
 
   function applyThemePrefs() {
     const r = document.documentElement;
-    r.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'paper');
+    state.urduScale = clampScale(state.urduScale);
+    const isDark = state.theme === 'dark';
+    r.setAttribute('data-theme', isDark ? 'dark' : 'paper');
     r.removeAttribute('data-script');
-    r.style.setProperty('--urdu-scale', String(state.urduScale || 1));
+    r.style.setProperty('--urdu-scale', String(state.urduScale));
     const mc = document.querySelector('meta[name="theme-color"]');
-    if (mc) mc.setAttribute('content', state.theme === 'dark' ? '#121817' : '#FAF7F2');
+    if (mc) mc.setAttribute('content', isDark ? '#121817' : '#FAF7F2');
     const ti = document.getElementById('themeIcon');
-    if (ti) ti.textContent = state.theme === 'dark' ? '☀' : '☾';
+    if (ti) ti.textContent = isDark ? '☀' : '☾';
+    const tb = document.getElementById('themeToggleBtn');
+    if (tb) tb.setAttribute('aria-pressed', isDark ? 'true' : 'false');
     const sb = document.getElementById('slowToggleBtn');
     if (sb) sb.setAttribute('aria-pressed', state.slowAudio ? 'true' : 'false');
     if (window.UrduAudio) window.UrduAudio.setSlow(state.slowAudio);
@@ -171,10 +297,15 @@
 
   function updateBadges() {
     const b = document.getElementById('mistakesBadge');
-    if (!b) return;
     const count = (state.mistakes || []).length;
-    b.textContent = String(count);
-    b.hidden = count === 0;
+    if (b) {
+      b.textContent = String(count);
+      b.hidden = count === 0;
+    }
+    const nbLabel = count > 0 ? 'Notebook, ' + count + ' mistakes to review' : 'Notebook';
+    document.querySelectorAll('[data-tab="notebook"]').forEach((btn) => {
+      btn.setAttribute('aria-label', nbLabel);
+    });
   }
 
   function markLessonDone(id) {
@@ -229,18 +360,23 @@
 
   function setRoute(tab, sub, item, opts) {
     if (window.UrduAudio) window.UrduAudio.stopAutoPlay();
+    abortSpeechRec();
     const nextSub = sub || 'home';
     const nextItem = item || null;
     const changed = route.tab !== tab || route.sub !== nextSub || route.item !== nextItem;
     route = { tab, sub: nextSub, item: nextItem };
     if (changed && !(opts && opts.fromPop) && window.history && typeof window.history.pushState === 'function') {
-      try { window.history.pushState({ tab, sub: nextSub, item: nextItem }, ''); } catch (_) {}
+      try { window.history.pushState({ tab, sub: nextSub, item: nextItem }, ''); } catch { /* ignore */ }
     }
     document.querySelectorAll('.nav-link, .bnav-btn').forEach(btn => {
-      btn.classList.toggle('is-active', btn.dataset.tab === tab);
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('is-active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
+    saveDraft();
     render();
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
   }
 
   function speakBtn(ur, label) {
@@ -283,11 +419,11 @@
           <div>
             <div class="hero-kicker">Simple Urdu Reading &amp; Phone Writing</div>
             <h1 class="page-title">Read smoothly. Type with confidence.</h1>
-            <p class="page-sub">Master the tricky Urdu letters (<bdi dir="rtl" lang="ur" class="ur-inline">ن ں ی ے ہ ھ و ء</bdi>), recognize common words at a glance, and type naturally on your phone.</p>
+            <p class="page-sub">Master the tricky Urdu letters <span class="ur-nowrap">(<bdi dir="rtl" lang="ur" translate="no" class="ur-inline notranslate">ن ں ی ے ہ ھ و ء</bdi>)</span>, recognize common words at a glance, and type naturally on your phone.</p>
           </div>
-          <div class="row-gap">
+          <div class="row-gap hero-cta-row">
             <button type="button" class="btn-primary" id="startNextBtn">Start Learning</button>
-            <button type="button" class="btn-secondary" id="openLevelCheckBtn">${state.levelChecked ? 'Change Level' : '10-Sec Level Check'}</button>
+            <button type="button" class="btn-secondary" id="openLevelCheckBtn" aria-expanded="${ui.showLevelModal ? 'true' : 'false'}">${state.levelChecked ? 'Change Level' : '10-Sec Level Check'}</button>
           </div>
         </div>
         <div class="progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Course progress">
@@ -392,6 +528,10 @@
     main.querySelector('#openLevelCheckBtn').addEventListener('click', () => {
       ui.showLevelModal = !ui.showLevelModal;
       render();
+      if (ui.showLevelModal) {
+        const lc = document.getElementById('levelCheckCard');
+        if (lc) lc.focus();
+      }
     });
 
     main.querySelectorAll('[data-open-conf]').forEach(btn => {
@@ -419,18 +559,18 @@
       ['C', 'I write messages, just want to fix my recurring slips.']
     ];
     return `
-      <section class="card mb-12" id="levelCheckCard">
+      <section class="card mb-12" id="levelCheckCard" role="dialog" aria-labelledby="levelCheckTitle" tabindex="-1">
         <div class="row-between mb-12">
-          <strong>Quick 2-Question Check</strong>
+          <strong id="levelCheckTitle">Quick 2-Question Check</strong>
           <button type="button" class="pill-btn" id="closeLevelBtn">Close</button>
         </div>
         <div class="muted" style="font-size:0.86rem;margin-bottom:8px;">1. How is your Urdu reading right now?</div>
         <div class="chip-row">
-          ${readOpts.map(([k, txt]) => `<button type="button" class="pill-btn ${ui.levelRead === k ? 'is-active' : ''}" data-lr="${k}">${txt}</button>`).join('')}
+          ${readOpts.map(([k, txt]) => `<button type="button" class="pill-btn ${ui.levelRead === k ? 'is-active' : ''}" aria-pressed="${ui.levelRead === k ? 'true' : 'false'}" data-lr="${k}">${txt}</button>`).join('')}
         </div>
         <div class="muted" style="font-size:0.86rem;margin-bottom:8px;">2. How is your Urdu typing on phone?</div>
         <div class="chip-row">
-          ${writeOpts.map(([k, txt]) => `<button type="button" class="pill-btn ${ui.levelWrite === k ? 'is-active' : ''}" data-lw="${k}">${isoUrdu(txt)}</button>`).join('')}
+          ${writeOpts.map(([k, txt]) => `<button type="button" class="pill-btn ${ui.levelWrite === k ? 'is-active' : ''}" aria-pressed="${ui.levelWrite === k ? 'true' : 'false'}" data-lw="${k}">${isoUrdu(txt)}</button>`).join('')}
         </div>
         <button type="button" class="btn-primary" id="applyLevelBtn">Show My Best Starting Point</button>
       </section>
@@ -440,7 +580,19 @@
   function bindLevelCheck(main) {
     const card = main.querySelector('#levelCheckCard');
     if (!card) return;
-    card.querySelector('#closeLevelBtn').addEventListener('click', () => { ui.showLevelModal = false; render(); });
+    const closeAndRestore = () => {
+      ui.showLevelModal = false;
+      render();
+      const opener = document.getElementById('openLevelCheckBtn');
+      if (opener) opener.focus();
+    };
+    card.querySelector('#closeLevelBtn').addEventListener('click', closeAndRestore);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeAndRestore();
+      }
+    });
     card.querySelectorAll('[data-lr]').forEach(b => b.addEventListener('click', () => { ui.levelRead = b.dataset.lr; render(); }));
     card.querySelectorAll('[data-lw]').forEach(b => b.addEventListener('click', () => { ui.levelWrite = b.dataset.lw; render(); }));
     card.querySelector('#applyLevelBtn').addEventListener('click', () => {
@@ -480,7 +632,10 @@
             <h1 class="page-title">${isoUrdu(lesson.title)}</h1>
             <p class="page-sub">${isoUrdu(lesson.subtitle)}</p>
           </div>
-          ${renderBadgeHtml(lesson.badge, true)}
+          <div class="row-gap">
+            ${lesson.cards[0] ? speakBtn(lesson.cards[0].ur, '▶ Hear Key Word') : ''}
+            ${renderBadgeHtml(lesson.badge, true)}
+          </div>
         </div>
         <div class="rule-box">
           <strong>Simple Rule</strong>
@@ -597,7 +752,7 @@
               }).join('')}
             </div>
             ${picked !== undefined ? `
-              <div class="feedback-banner ${picked === item.answer ? 'is-good' : 'is-bad'}">
+              <div class="feedback-banner ${picked === item.answer ? 'is-good' : 'is-bad'}" role="status" aria-live="polite" aria-atomic="true">
                 <strong>${picked === item.answer ? 'Correct!' : 'Good catch:'}</strong> ${isoUrdu(item.why)}
               </div>
             ` : ''}
@@ -681,7 +836,7 @@
           </div>
           <div class="row-gap">
             ${speakBtn(joinedWord, 'Listen')}
-            <button type="button" class="pill-btn" id="joinerBackBtn">⌫</button>
+            <button type="button" class="pill-btn" id="joinerBackBtn" aria-label="Remove last letter">⌫</button>
             <button type="button" class="pill-btn" id="joinerClearBtn">Clear</button>
           </div>
         </div>
@@ -842,7 +997,7 @@
               <button type="button" class="ur ur-sm" lang="ur" dir="rtl" data-speak="${esc(w.ex)}" style="color:var(--primary);display:block;text-align:right;margin-top:4px;">${w.ex}</button>
               <div class="muted" style="font-size:0.8rem">${esc(w.exEn)}</div>
             </div>
-            <button type="button" class="module-badge" lang="ur" dir="rtl" style="min-width:64px;height:56px;" data-speak="${esc(w.ur)}">${w.ur}</button>
+            <button type="button" class="module-badge notranslate" lang="ur" dir="rtl" translate="no" style="min-width:64px;min-height:56px;" data-speak="${esc(w.ur)}">${w.ur}</button>
           </div>
         `).join('')}
       </div>
@@ -906,31 +1061,39 @@
             <p class="page-sub">Words you actually use in WhatsApp, family, and dua messages.</p>
           </div>
           <div class="row-gap">
-            <button type="button" class="pill-btn ${ui.vocabMode === 'cards' ? 'is-active' : ''}" data-vmode="cards">Flashcards</button>
-            <button type="button" class="pill-btn ${ui.vocabMode === 'list' ? 'is-active' : ''}" data-vmode="list">Word List</button>
-            <button type="button" class="pill-btn ${isPlayingAll ? 'is-active' : ''}" id="autoPlayBtn">${isPlayingAll ? 'Stop Listen' : 'Auto-Listen'}</button>
+            <button type="button" class="pill-btn ${ui.vocabMode === 'cards' ? 'is-active' : ''}" aria-pressed="${ui.vocabMode === 'cards' ? 'true' : 'false'}" data-vmode="cards">Flashcards</button>
+            <button type="button" class="pill-btn ${ui.vocabMode === 'list' ? 'is-active' : ''}" aria-pressed="${ui.vocabMode === 'list' ? 'true' : 'false'}" data-vmode="list">Word List</button>
+            <button type="button" class="pill-btn ${isPlayingAll ? 'is-active' : ''}" aria-pressed="${isPlayingAll ? 'true' : 'false'}" id="autoPlayBtn">${isPlayingAll ? 'Stop Listen' : 'Auto-Listen'}</button>
           </div>
         </div>
       </section>
 
-      <input type="search" class="search-input" id="vocabSearch" placeholder="Search English, Roman Urdu, or Urdu (e.g. prayer, khairiyat)..." value="${esc(ui.vocabSearch)}">
+      <input type="search" class="search-input" id="vocabSearch" aria-label="Search vocabulary in English, Roman Urdu, or Urdu" placeholder="Search English, Roman Urdu, or Urdu (e.g. prayer, khairiyat)..." value="${esc(ui.vocabSearch)}">
       <div id="vocabResults"></div>
     `;
 
     const resultsBox = main.querySelector('#vocabResults');
     const autoBtn = main.querySelector('#autoPlayBtn');
 
+    function ensureVocabIndex() {
+      PRAC.VOCAB_CATEGORIES.forEach((c) => {
+        c.words.forEach((w) => {
+          if (w._searchKey === undefined) {
+            w._searchKey = normSearchUrdu(w.ur) + '\n' + normSearchUrdu(w.roman) + '\n' + normSearchUrdu(w.en);
+          }
+        });
+      });
+    }
+
     function getFilteredList() {
       const cat = PRAC.VOCAB_CATEGORIES.find(c => c.id === ui.vocabCat) || PRAC.VOCAB_CATEGORIES[0];
       const rawQuery = ui.vocabSearch.trim();
+      if (rawQuery.length > 200) return { cat, query: rawQuery, list: [] };
       const query = normSearchUrdu(rawQuery);
+      if (rawQuery) ensureVocabIndex();
       const list = rawQuery
         ? (query
-            ? PRAC.VOCAB_CATEGORIES.flatMap(c => c.words).filter(w =>
-                normSearchUrdu(w.ur).includes(query) ||
-                normSearchUrdu(w.roman).includes(query) ||
-                normSearchUrdu(w.en).includes(query)
-              )
+            ? PRAC.VOCAB_CATEGORIES.flatMap(c => c.words).filter(w => w._searchKey.includes(query))
             : [])
         : cat.words;
       return { cat, query: rawQuery, list };
@@ -939,10 +1102,13 @@
     function syncHeaderBtns() {
       const playing = window.UrduAudio && window.UrduAudio.isAutoPlaying();
       main.querySelectorAll('[data-vmode]').forEach(b => {
-        b.classList.toggle('is-active', b.dataset.vmode === ui.vocabMode);
+        const act = b.dataset.vmode === ui.vocabMode;
+        b.classList.toggle('is-active', act);
+        b.setAttribute('aria-pressed', act ? 'true' : 'false');
       });
       if (autoBtn) {
         autoBtn.classList.toggle('is-active', Boolean(playing));
+        autoBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
         autoBtn.textContent = playing ? 'Stop Listen' : 'Auto-Listen';
       }
     }
@@ -953,6 +1119,7 @@
       const cur = list[ui.vocabIdx];
       syncHeaderBtns();
 
+      const emptyEcho = ui.vocabSearch.length > 120 ? ui.vocabSearch.slice(0, 120) + '...' : ui.vocabSearch;
       resultsBox.innerHTML = `
         ${!query ? `
           <div class="chip-row">
@@ -964,14 +1131,14 @@
           </div>
         ` : `<div class="muted mb-12">Found ${list.length} matching ${list.length === 1 ? 'word' : 'words'}</div>`}
 
-        ${!list.length ? `<div class="card">No words matched "${esc(ui.vocabSearch)}".</div>` : (
+        ${!list.length ? `<div class="card">No words matched "${esc(emptyEcho)}".</div>` : (
           ui.vocabMode === 'cards' ? `
             <div class="flashcard">
               <div class="row-between" style="width:100%">
-                <span class="section-meta">${ui.vocabIdx + 1} / ${list.length}</span>
-                <button type="button" class="pill-btn" id="starCardBtn">${isWordSaved(cur.ur) ? 'Saved ★' : 'Save ☆'}</button>
+                <span class="section-meta" role="status" aria-live="polite">${ui.vocabIdx + 1} / ${list.length}</span>
+                <button type="button" class="pill-btn" id="starCardBtn" aria-pressed="${isWordSaved(cur.ur) ? 'true' : 'false'}" aria-label="${isWordSaved(cur.ur) ? 'Remove ' + esc(cur.roman) + ' from saved words' : 'Save ' + esc(cur.roman) + ' to notebook'}">${isWordSaved(cur.ur) ? 'Saved ★' : 'Save ☆'}</button>
               </div>
-              <button type="button" class="ur ur-xl" lang="ur" dir="rtl" data-speak="${esc(cur.ur)}" style="color:var(--primary)">${cur.ur}</button>
+              <button type="button" class="ur ur-xl notranslate" lang="ur" dir="rtl" translate="no" data-speak="${esc(cur.ur)}" style="color:var(--primary)">${cur.ur}</button>
               <div class="row-gap">
                 ${speakBtn(cur.ur, 'Listen')}
                 ${ui.vocabStep < 2
@@ -979,11 +1146,11 @@
                   : `<button type="button" class="pill-btn" id="resetCardBtn">Hide Guide</button>`}
               </div>
               ${ui.vocabStep >= 1 ? `
-                <div class="flashcard-reveal">
+                <div class="flashcard-reveal" aria-live="polite">
                   <div class="word-roman" style="font-size:1.05rem">${esc(cur.roman)}</div>
                   ${ui.vocabStep >= 2 ? `
                     <div style="font-weight:650;margin-top:4px;">${esc(cur.en)}</div>
-                    <button type="button" class="ur ur-md" lang="ur" dir="rtl" data-speak="${esc(cur.ex)}" style="color:var(--primary);margin-top:8px;">${cur.ex}</button>
+                    <button type="button" class="ur ur-md notranslate" lang="ur" dir="rtl" translate="no" data-speak="${esc(cur.ex)}" style="color:var(--primary);margin-top:8px;">${cur.ex}</button>
                     <div class="muted" style="font-size:0.84rem">${esc(cur.exEn)}</div>
                   ` : ''}
                 </div>
@@ -1002,11 +1169,11 @@
                       ${state.showRoman ? `<div class="word-roman">${esc(w.roman)}</div>` : ''}
                       <div style="font-weight:700;">${esc(w.en)}</div>
                     </div>
-                    <button type="button" class="ur ur-lg" lang="ur" dir="rtl" data-speak="${esc(w.ur)}" style="color:var(--primary)">${w.ur}</button>
+                    <button type="button" class="ur ur-lg notranslate" lang="ur" dir="rtl" translate="no" data-speak="${esc(w.ur)}" style="color:var(--primary)">${w.ur}</button>
                   </div>
                   <div class="row-between mt-12" style="border-top:1px solid var(--border);padding-top:10px;">
-                    <button type="button" class="ur ur-sm" lang="ur" dir="rtl" data-speak="${esc(w.ex)}" style="text-align:right">${w.ex}</button>
-                    <button type="button" class="pill-btn" style="min-height:32px;font-size:0.78rem" data-save-w="${esc(w.ur)}">${isWordSaved(w.ur) ? '★' : '☆'}</button>
+                    <button type="button" class="ur ur-sm notranslate" lang="ur" dir="rtl" translate="no" data-speak="${esc(w.ex)}" style="text-align:right">${w.ex}</button>
+                    <button type="button" class="pill-btn" style="min-height:40px;font-size:0.82rem" data-save-w="${esc(w.ur)}" aria-pressed="${isWordSaved(w.ur) ? 'true' : 'false'}" aria-label="${isWordSaved(w.ur) ? 'Remove ' + esc(w.roman || w.ur) : 'Save ' + esc(w.roman || w.ur)}">${isWordSaved(w.ur) ? '★' : '☆'}</button>
                   </div>
                 </div>
               `).join('')}
@@ -1044,7 +1211,7 @@
       ui.vocabSearch = e.target.value;
       ui.vocabIdx = 0;
       ui.vocabStep = 0;
-      renderVocabResults();
+      if (resultsBox.isConnected) renderVocabResults();
     });
     main.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
       ui.vocabMode = b.dataset.vmode;
@@ -1093,7 +1260,7 @@
         <p class="page-sub">Short, clean drills with instant feedback. Any slip is saved automatically to your Notebook.</p>
         <div class="chip-row mt-12" style="margin-bottom:0">
           ${modes.map(([k, lbl]) => `
-            <button type="button" class="pill-btn ${ui.pracMode === k ? 'is-active' : ''}" data-pmode="${k}">${lbl}</button>
+            <button type="button" class="pill-btn ${ui.pracMode === k ? 'is-active' : ''}" aria-pressed="${ui.pracMode === k ? 'true' : 'false'}" data-pmode="${k}">${lbl}</button>
           `).join('')}
         </div>
       </section>
@@ -1122,12 +1289,17 @@
         <div class="card" style="text-align:center;padding:30px 20px;">
           <h2 style="margin:0 0 8px;">Spelling Test Complete!</h2>
           <p class="page-sub" style="margin:0 auto 18px;">You scored <strong>${ui.spellScore} / ${list.length}</strong>.</p>
-          <button type="button" class="btn-primary" id="restartSpellBtn">Practice Again</button>
+          <div class="row-gap" style="justify-content:center;">
+            <button type="button" class="btn-primary" id="restartSpellBtn">Practice Again</button>
+            ${state.mistakes.length ? `<button type="button" class="btn-secondary" id="reviewMistakesSpellBtn">Review My Mistakes (${state.mistakes.length})</button>` : ''}
+          </div>
         </div>
       `;
       body.querySelector('#restartSpellBtn').addEventListener('click', () => {
         ui.spellIdx = 0; ui.spellScore = 0; ui.spellAnswered = null; render();
       });
+      const rmBtn = body.querySelector('#reviewMistakesSpellBtn');
+      if (rmBtn) rmBtn.addEventListener('click', () => { ui.nbSub = 'mistakes'; setRoute('notebook'); });
       return;
     }
 
@@ -1139,11 +1311,11 @@
           <span class="section-meta">Question ${ui.spellIdx + 1} of ${list.length}</span>
           <span class="section-meta">Score: ${ui.spellScore}</span>
         </div>
-        <div class="progress-track mb-12"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="progress-track mb-12" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Spelling quiz progress"><div class="progress-fill" style="width:${pct}%"></div></div>
         <h2 style="font-size:1.12rem;margin:14px 0 10px;">${isoUrdu(q.q)}</h2>
         <div class="quiz-options">
           ${q.options.map((opt, oi) => {
-            let cls = 'quiz-opt ur ur-lg';
+            let cls = 'quiz-opt ur ur-lg notranslate';
             if (ui.spellAnswered !== null) {
               if (oi === q.answer) cls += ' is-correct';
               else if (oi === ui.spellAnswered) cls += ' is-wrong';
@@ -1151,11 +1323,11 @@
             const speakAttr = (ui.spellAnswered !== null && canSpeakOption(opt, oi === q.answer))
               ? `data-speak="${esc(opt)}" title="Tap to hear pronunciation"`
               : '';
-            return `<button type="button" class="${cls}" lang="ur" dir="rtl" data-so="${oi}" ${speakAttr}>${opt}</button>`;
+            return `<button type="button" class="${cls}" lang="ur" dir="rtl" translate="no" data-so="${oi}" ${speakAttr}>${opt}</button>`;
           }).join('')}
         </div>
         ${ui.spellAnswered !== null ? `
-          <div class="feedback-banner ${ui.spellAnswered === q.answer ? 'is-good' : 'is-bad'}">
+          <div class="feedback-banner ${ui.spellAnswered === q.answer ? 'is-good' : 'is-bad'}" role="status" aria-live="polite" aria-atomic="true">
             <strong>${ui.spellAnswered === q.answer ? 'Correct!' : 'Added to My Mistakes:'}</strong> ${isoUrdu(q.why)}
           </div>
           <div class="row-between mt-12">
@@ -1198,12 +1370,17 @@
         <div class="card" style="text-align:center;padding:30px 20px;">
           <h2 style="margin:0 0 8px;">Listening Practice Complete!</h2>
           <p class="page-sub" style="margin:0 auto 18px;">You got <strong>${ui.listenScore} / ${list.length}</strong> right.</p>
-          <button type="button" class="btn-primary" id="restartListenBtn">Play Again</button>
+          <div class="row-gap" style="justify-content:center;">
+            <button type="button" class="btn-primary" id="restartListenBtn">Play Again</button>
+            ${state.mistakes.length ? `<button type="button" class="btn-secondary" id="reviewMistakesListenBtn">Review My Mistakes (${state.mistakes.length})</button>` : ''}
+          </div>
         </div>
       `;
       body.querySelector('#restartListenBtn').addEventListener('click', () => {
         ui.listenIdx = 0; ui.listenScore = 0; ui.listenAnswered = null; render();
       });
+      const rmBtn = body.querySelector('#reviewMistakesListenBtn');
+      if (rmBtn) rmBtn.addEventListener('click', () => { ui.nbSub = 'mistakes'; setRoute('notebook'); });
       return;
     }
 
@@ -1234,7 +1411,7 @@
           }).join('')}
         </div>
         ${ui.listenAnswered !== null ? `
-          <div class="feedback-banner ${ui.listenAnswered === item.answer ? 'is-good' : 'is-bad'}" style="text-align:left;">
+          <div class="feedback-banner ${ui.listenAnswered === item.answer ? 'is-good' : 'is-bad'}" role="status" aria-live="polite" aria-atomic="true" style="text-align:left;">
             <strong>${ui.listenAnswered === item.answer ? 'Spot on!' : 'Listen closely:'}</strong>
             <bdi dir="rtl" lang="ur" class="ur-inline">${item.options[item.answer]}</bdi> (${esc(item.roman)} - ${esc(item.en)})
           </div>
@@ -1304,7 +1481,7 @@
         </div>
 
         ${ui.buildResult ? `
-          <div class="feedback-banner ${ui.buildResult === 'ok' ? 'is-good' : 'is-bad'}">
+          <div class="feedback-banner ${ui.buildResult === 'ok' ? 'is-good' : 'is-bad'}" role="status" aria-live="polite" aria-atomic="true">
             ${ui.buildResult === 'ok'
               ? '<strong>Beautiful!</strong> That reads naturally in Urdu.'
               : `<strong>Almost!</strong> Right order: <bdi dir="rtl" lang="ur" class="ur-inline">${target}</bdi>`}
@@ -1412,8 +1589,8 @@
             <p class="page-sub">Practice reading everyday messages in smooth word groups, then type them accurately with instant letter-by-letter feedback.</p>
           </div>
           <div class="row-gap">
-            <button type="button" class="pill-btn ${ui.readSub === 'read' ? 'is-active' : ''}" data-rsub="read">Read Passages</button>
-            <button type="button" class="pill-btn ${ui.readSub === 'type' ? 'is-active' : ''}" data-rsub="type">Phone Typing Practice</button>
+            <button type="button" class="pill-btn ${ui.readSub === 'read' ? 'is-active' : ''}" aria-pressed="${ui.readSub === 'read' ? 'true' : 'false'}" data-rsub="read">Read Passages</button>
+            <button type="button" class="pill-btn ${ui.readSub === 'type' ? 'is-active' : ''}" aria-pressed="${ui.readSub === 'type' ? 'true' : 'false'}" data-rsub="type">Phone Typing Practice</button>
           </div>
         </div>
       </section>
@@ -1436,8 +1613,8 @@
     body.innerHTML = `
       <div class="chip-row">
         ${list.map((item, i) => `
-          <button type="button" class="pill-btn ${i === ui.passageIdx ? 'is-active' : ''}" data-pidx="${i}">
-            ${i + 1}. ${esc(item.title)} <span style="opacity:0.7;font-size:0.75rem">(${esc(item.level)})</span>
+          <button type="button" class="pill-btn ${i === ui.passageIdx ? 'is-active' : ''}" aria-pressed="${i === ui.passageIdx ? 'true' : 'false'}" data-pidx="${i}">
+            ${i + 1}. ${esc(item.title)} <span style="opacity:0.7;font-size:0.75rem">(${esc(item.level)})</span>${state.completedPassages.includes(item.id) ? ' ✓' : ''}
           </button>
         `).join('')}
       </div>
@@ -1451,20 +1628,20 @@
           </div>
           <div class="row-gap">
             ${speakBtn(p.ur, '▶ Listen')}
-            <button type="button" class="pill-btn ${ui.passageGroups ? 'is-active' : ''}" id="toggleGroupsBtn">
+            <button type="button" class="pill-btn ${ui.passageGroups ? 'is-active' : ''}" aria-pressed="${ui.passageGroups ? 'true' : 'false'}" id="toggleGroupsBtn">
               ${ui.passageGroups ? 'Word Groups: On' : 'Show Word Groups'}
             </button>
           </div>
         </div>
 
-        <div class="passage-text" lang="ur" dir="rtl">
+        <div class="passage-text notranslate" lang="ur" dir="rtl" translate="no">
           ${ui.passageGroups
-            ? p.chunks.map((c, ci) => `<button type="button" class="chunk-pill chunk-c${ci % 5} ur ur-lg" lang="ur" dir="rtl" data-speak="${esc(c.ur)}" title="Tap to hear this group">${c.ur}</button>`).join(' ')
-            : `<div class="ur ur-lg" lang="ur" dir="rtl">${p.ur}</div>`}
+            ? p.chunks.map((c, ci) => `<button type="button" class="chunk-pill chunk-c${ci % 5} ur ur-lg notranslate" lang="ur" dir="rtl" translate="no" data-speak="${esc(c.ur)}" title="Tap to hear this group">${c.ur}</button>`).join(' ')
+            : `<div class="ur ur-lg notranslate" lang="ur" dir="rtl" translate="no">${p.ur}</div>`}
         </div>
 
         <div class="row-between">
-          <button type="button" class="btn-primary" id="toggleGuideBtn">${ui.passageGuide ? 'Hide Reading Guide' : 'See Reading Guide'}</button>
+          <button type="button" class="btn-primary" id="toggleGuideBtn" aria-expanded="${ui.passageGuide ? 'true' : 'false'}">${ui.passageGuide ? 'Hide Reading Guide' : 'See Reading Guide'}</button>
           <button type="button" class="btn-secondary" id="typeThisBtn">Practice Typing This &rarr;</button>
         </div>
 
@@ -1474,10 +1651,10 @@
             <div style="font-size:0.96rem;margin-bottom:10px;"><strong>Meaning:</strong> ${esc(p.en)}</div>
             <div class="tip-box"><strong>Watch for:</strong> ${isoUrdu(p.tip)}</div>
             <div class="muted" style="font-size:0.82rem;margin:12px 0 6px;">Tap any key word to hear it:</div>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            <div class="gloss-list">
               ${p.words.map(w => `
                 <button type="button" class="gloss-chip" data-speak="${esc(w.ur)}">
-                  <span class="ur ur-sm" lang="ur" dir="rtl" style="color:var(--primary)">${w.ur}</span>
+                  <span class="ur ur-sm notranslate" lang="ur" dir="rtl" translate="no" style="color:var(--primary)">${w.ur}</span>
                   <span style="font-size:0.8rem">${state.showRoman ? `<strong>${esc(w.r)}</strong> - ` : ''}${isoUrdu(w.e)}</span>
                 </button>
               `).join('')}
@@ -1524,8 +1701,8 @@
 
     body.innerHTML = `
       <div class="chip-row">
-        <button type="button" class="pill-btn ${ui.typeSub === 'dictation' ? 'is-active' : ''}" data-tsub="dictation">Listen &amp; Type (Dictation)</button>
-        <button type="button" class="pill-btn ${ui.typeSub === 'free' ? 'is-active' : ''}" data-tsub="free">Free Scratchpad &amp; Slip Checker</button>
+        <button type="button" class="pill-btn ${ui.typeSub === 'dictation' ? 'is-active' : ''}" aria-pressed="${ui.typeSub === 'dictation' ? 'true' : 'false'}" data-tsub="dictation">Listen &amp; Type (Dictation)</button>
+        <button type="button" class="pill-btn ${ui.typeSub === 'free' ? 'is-active' : ''}" aria-pressed="${ui.typeSub === 'free' ? 'true' : 'false'}" data-tsub="free">Free Scratchpad &amp; Slip Checker</button>
       </div>
 
       ${ui.typeSub === 'dictation' ? `
@@ -1534,14 +1711,15 @@
             <span class="word-tag">${esc(d.level)} · ${ui.dictIdx + 1} / ${items.length}</span>
             <div class="row-gap">
               ${speakBtn(d.ur, '▶ Listen')}
-              <button type="button" class="pill-btn" id="hintDictBtn">Show Hint</button>
+              <button type="button" class="pill-btn ${ui.showDictHint ? 'is-active' : ''}" aria-pressed="${ui.showDictHint ? 'true' : 'false'}" id="hintDictBtn">${ui.showDictHint ? 'Hide Hint' : 'Show Hint'}</button>
             </div>
           </div>
 
           <div style="font-size:1.05rem;font-weight:700;margin-bottom:4px;">Type in Urdu: "${esc(d.en)}"</div>
           ${state.showRoman ? `<div class="word-roman mb-12">${esc(d.roman)}</div>` : ''}
+          ${ui.showDictHint ? `<div class="tip-box" role="status" aria-live="polite"><strong>Hint:</strong> ${isoUrdu(d.hint)}</div>` : ''}
 
-          <textarea class="urdu-input" id="dictInput" lang="ur" dir="rtl" rows="2" placeholder="یہاں اردو لکھیں...">${esc(ui.dictInput)}</textarea>
+          <textarea class="urdu-input" id="dictInput" lang="ur" dir="rtl" rows="2" aria-label="Type the Urdu dictation answer" placeholder="یہاں اردو لکھیں...">${esc(ui.dictInput)}</textarea>
 
           <div class="row-between mt-12">
             <button type="button" class="btn-secondary" id="prevDictBtn">&larr; Prev</button>
@@ -1551,7 +1729,7 @@
             </div>
           </div>
 
-          <div id="dictResultBox">${ui.dictResult ? renderDictFeedback(d, ui.dictResult) : ''}</div>
+          <div id="dictResultBox" role="status" aria-live="polite" aria-atomic="true">${ui.dictResult ? renderDictFeedback(d, ui.dictResult) : ''}</div>
           <div id="dictKbMount"></div>
         </section>
       ` : `
@@ -1577,29 +1755,29 @@
                 </div>
                 <div class="row-gap">
                   ${speakBtn(ui.pinnedPassage.ur, '▶ Listen')}
-                  <button type="button" class="pill-btn" id="togglePinnedUrduBtn">${ui.pinnedShowUrdu ? 'Hide Urdu' : 'Peek Urdu'}</button>
+                  <button type="button" class="pill-btn" id="togglePinnedUrduBtn" aria-pressed="${ui.pinnedShowUrdu ? 'true' : 'false'}">${ui.pinnedShowUrdu ? 'Hide Urdu' : 'Peek Urdu'}</button>
                   <button type="button" class="pill-btn" id="clearPinnedBtn">Clear Target</button>
                 </div>
               </div>
               <div style="font-size:0.9rem;margin-top:6px;">${esc(ui.pinnedPassage.en)}</div>
               ${state.showRoman ? `<div class="word-roman" style="font-size:0.84rem;margin-top:2px;">${esc(ui.pinnedPassage.roman)}</div>` : ''}
-              ${ui.pinnedShowUrdu ? `<div class="ur ur-md" lang="ur" dir="rtl" style="color:var(--primary);margin-top:6px;text-align:right;">${ui.pinnedPassage.ur}</div>` : ''}
+              ${ui.pinnedShowUrdu ? `<div class="ur ur-md notranslate" lang="ur" dir="rtl" translate="no" style="color:var(--primary);margin-top:6px;text-align:right;">${ui.pinnedPassage.ur}</div>` : ''}
               <div class="row-gap mt-12">
                 <button type="button" class="btn-primary" id="checkPinnedBtn">Check Spelling</button>
               </div>
-              <div id="pinnedResultBox">${ui.pinnedResult ? renderDictFeedback({ ur: ui.pinnedPassage.ur, hint: ui.pinnedPassage.tip }, ui.pinnedResult) : ''}</div>
+              <div id="pinnedResultBox" role="status" aria-live="polite" aria-atomic="true">${ui.pinnedResult ? renderDictFeedback({ ur: ui.pinnedPassage.ur, hint: ui.pinnedPassage.tip }, ui.pinnedResult) : ''}</div>
             </div>
           ` : ''}
 
-          <textarea class="urdu-input" id="freeInput" lang="ur" dir="rtl" rows="3" placeholder="اپنا اردو پیغام یہاں لکھیں...">${esc(ui.freeInput)}</textarea>
-          <div id="liveSlipsBox" class="mt-12"></div>
+          <textarea class="urdu-input" id="freeInput" lang="ur" dir="rtl" rows="3" aria-label="Free Urdu typing scratchpad" placeholder="اپنا اردو پیغام یہاں لکھیں...">${esc(ui.freeInput)}</textarea>
+          <div id="liveSlipsBox" class="mt-12" role="status" aria-live="polite"></div>
           <div id="freeKbMount"></div>
         </section>
       `}
     `;
 
     body.querySelectorAll('[data-tsub]').forEach(b => {
-      b.addEventListener('click', () => { ui.typeSub = b.dataset.tsub; render(); });
+      b.addEventListener('click', () => { abortSpeechRec(); ui.typeSub = b.dataset.tsub; saveDraft(); render(); });
     });
 
     if (ui.typeSub === 'dictation') {
@@ -1609,16 +1787,20 @@
         ui.dictInput = inp.value;
         ui.dictResult = null;
         if (dictResBox) dictResBox.innerHTML = '';
+        saveDraft();
       });
 
-      body.querySelector('#hintDictBtn').addEventListener('click', () => showToast(d.hint));
+      body.querySelector('#hintDictBtn').addEventListener('click', () => {
+        ui.showDictHint = !ui.showDictHint;
+        render();
+      });
       body.querySelector('#prevDictBtn').addEventListener('click', () => {
         ui.dictIdx = (ui.dictIdx - 1 + items.length) % items.length;
-        ui.dictInput = ''; ui.dictResult = null; render();
+        ui.dictInput = ''; ui.dictResult = null; ui.showDictHint = false; saveDraft(); render();
       });
       body.querySelector('#nextDictBtn').addEventListener('click', () => {
         ui.dictIdx = (ui.dictIdx + 1) % items.length;
-        ui.dictInput = ''; ui.dictResult = null; render();
+        ui.dictInput = ''; ui.dictResult = null; ui.showDictHint = false; saveDraft(); render();
       });
 
       body.querySelector('#checkDictBtn').addEventListener('click', () => {
@@ -1635,6 +1817,8 @@
           addMistake(d.ur, d.roman, d.en, res.tips[0] || d.hint);
         }
         render();
+        const box = document.getElementById('dictResultBox');
+        if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
       });
 
       window.UrduKeyboard.renderKeyboard(body.querySelector('#dictKbMount'), (key) => {
@@ -1644,7 +1828,7 @@
         ui.dictResult = null;
         if (dictResBox) dictResBox.innerHTML = '';
         inp.value = ui.dictInput;
-        inp.focus();
+        saveDraft();
       }, { hideHints: !state.showKbHints });
     } else {
       const inp = body.querySelector('#freeInput');
@@ -1670,6 +1854,7 @@
           }
           if (pinnedResBox) {
             pinnedResBox.innerHTML = renderDictFeedback({ ur: ui.pinnedPassage.ur, hint: ui.pinnedPassage.tip }, res);
+            if (pinnedResBox.scrollIntoView) pinnedResBox.scrollIntoView({ block: 'nearest' });
           }
         });
         if (clrBtn) clrBtn.addEventListener('click', () => {
@@ -1694,7 +1879,7 @@
         }
         slipBox.innerHTML = found.map(s => `
           <div class="feedback-banner is-bad row-between" style="margin-bottom:6px;">
-            <span>Caught <bdi dir="rtl" lang="ur" class="ur-inline"><strong>${esc(s.wrong)}</strong></bdi> &rarr; should be <bdi dir="rtl" lang="ur" class="ur-inline"><strong>${esc(s.right)}</strong></bdi> (${isoUrdu(s.why)})</span>
+            <span>Caught <bdi dir="rtl" lang="ur" translate="no" class="ur-inline notranslate"><strong>${esc(s.wrong)}</strong></bdi> &rarr; should be <bdi dir="rtl" lang="ur" translate="no" class="ur-inline notranslate"><strong>${esc(s.right)}</strong></bdi> (${isoUrdu(s.why)})</span>
             <button type="button" class="pill-btn" data-fix-wrong="${esc(s.wrong)}" data-fix-right="${esc(s.right)}">Fix</button>
           </div>
         `).join('');
@@ -1705,6 +1890,7 @@
             ui.pinnedResult = null;
             if (pinnedResBox) pinnedResBox.innerHTML = '';
             if (window.UrduAudio) window.UrduAudio.sfxCorrect();
+            saveDraft();
             updateSlips();
           });
         });
@@ -1715,6 +1901,7 @@
         ui.freeInput = inp.value;
         ui.pinnedResult = null;
         if (pinnedResBox) pinnedResBox.innerHTML = '';
+        saveDraft();
         updateSlips();
       });
       body.querySelector('#hearFreeBtn').addEventListener('click', () => {
@@ -1722,26 +1909,47 @@
       });
       body.querySelector('#copyFreeBtn').addEventListener('click', () => {
         if (!ui.freeInput.trim()) return;
-        navigator.clipboard.writeText(ui.freeInput).then(() => showToast('Copied Urdu text!')).catch(() => showToast('Copy not supported here'));
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(ui.freeInput).then(() => showToast('Copied Urdu text!')).catch(() => showToast('Copy not supported here'));
+        } else {
+          try {
+            inp.select();
+            document.execCommand('copy');
+            showToast('Copied Urdu text!');
+          } catch {
+            showToast('Copy requires a secure browser context.');
+          }
+        }
       });
       body.querySelector('#micFreeBtn').addEventListener('click', () => {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) { showToast('Voice typing works in supported browsers (such as Chrome).'); return; }
+        abortSpeechRec();
         try {
           const rec = new SR();
+          activeSpeechRec = rec;
           rec.lang = 'ur-PK';
           rec.interimResults = false;
           showToast('Listening in Urdu...');
           rec.onresult = (ev) => {
+            if (activeSpeechRec !== rec) return;
             const spoken = ev.results[0][0].transcript;
             ui.freeInput = (ui.freeInput ? ui.freeInput + ' ' : '') + spoken;
-            inp.value = ui.freeInput;
-            updateSlips();
+            saveDraft();
+            if (inp.isConnected) {
+              inp.value = ui.freeInput;
+              updateSlips();
+            }
             showToast('Heard Urdu! Compare your spelling.');
           };
-          rec.onerror = () => showToast('Could not access microphone.');
+          rec.onend = () => { if (activeSpeechRec === rec) activeSpeechRec = null; };
+          rec.onerror = () => {
+            if (activeSpeechRec === rec) activeSpeechRec = null;
+            showToast('Could not access microphone.');
+          };
           rec.start();
-        } catch (_) {
+        } catch {
+          activeSpeechRec = null;
           showToast('Voice typing is unavailable on this browser.');
         }
       });
@@ -1753,7 +1961,7 @@
         inp.value = ui.freeInput;
         ui.pinnedResult = null;
         if (pinnedResBox) pinnedResBox.innerHTML = '';
-        inp.focus();
+        saveDraft();
         updateSlips();
       }, { hideHints: !state.showKbHints });
     }
@@ -1807,7 +2015,7 @@
         <p class="page-sub">Everything is saved privately on your device. No account needed.</p>
         <div class="chip-row mt-12" style="margin-bottom:0">
           ${tabs.map(([k, lbl]) => `
-            <button type="button" class="pill-btn ${ui.nbSub === k ? 'is-active' : ''}" data-nb="${k}">${lbl}</button>
+            <button type="button" class="pill-btn ${ui.nbSub === k ? 'is-active' : ''}" aria-pressed="${ui.nbSub === k ? 'true' : 'false'}" data-nb="${k}">${lbl}</button>
           `).join('')}
         </div>
       </section>
@@ -1843,7 +2051,7 @@
               <div class="row-gap">
                 ${speakBtn(m.right, 'Listen')}
                 <button type="button" class="btn-primary" data-clear-step="${i}">
-                  Practiced (${m.clears || 0}/3)
+                  Practiced (${Number(m.clears) || 0}/3)
                 </button>
               </div>
             </div>
@@ -1854,7 +2062,8 @@
           b.addEventListener('click', () => {
             const idx = Number(b.dataset.clearStep);
             const m = state.mistakes[idx];
-            m.clears = (m.clears || 0) + 1;
+            if (!m) return;
+            m.clears = (Number(m.clears) || 0) + 1;
             if (m.clears >= 3) {
               state.mistakes.splice(idx, 1);
               if (window.UrduAudio) window.UrduAudio.sfxComplete();
@@ -1863,7 +2072,7 @@
               if (window.UrduAudio) window.UrduAudio.sfxCorrect();
               showToast(`Great! ${3 - m.clears} more review(s) to clear.`);
             }
-            saveState();
+            saveState({ overwrite: true });
             render();
           });
         });
@@ -1888,8 +2097,8 @@
                   <div style="font-weight:650">${esc(w.en)}</div>
                 </div>
                 <div class="row-gap">
-                  <button type="button" class="ur ur-lg" lang="ur" dir="rtl" data-speak="${esc(w.ur)}" style="color:var(--primary)">${w.ur}</button>
-                  <button type="button" class="pill-btn" data-rm-saved="${i}" aria-label="Remove">✕</button>
+                  <button type="button" class="ur ur-lg notranslate" lang="ur" dir="rtl" translate="no" data-speak="${esc(w.ur)}" style="color:var(--primary)">${esc(w.ur)}</button>
+                  <button type="button" class="pill-btn" data-rm-saved="${i}" aria-label="Remove ${esc(w.roman || w.ur)}">✕</button>
                 </div>
               </div>
             `).join('')}
@@ -1898,7 +2107,7 @@
         body.querySelectorAll('[data-rm-saved]').forEach(b => {
           b.addEventListener('click', () => {
             state.savedWords.splice(Number(b.dataset.rmSaved), 1);
-            saveState();
+            saveState({ overwrite: true });
             render();
           });
         });
@@ -1914,7 +2123,7 @@
           ${PRAC.PLAN_30_DAYS.dailyRoutine.map(step => {
             const checked = state.dailyChecks.includes(step.id);
             return `
-              <button type="button" class="check-row ${checked ? 'is-checked' : ''}" data-dcheck="${step.id}">
+              <button type="button" class="check-row ${checked ? 'is-checked' : ''}" role="checkbox" aria-checked="${checked ? 'true' : 'false'}" data-dcheck="${step.id}">
                 <span class="check-box">${checked ? '✓' : ''}</span>
                 <div>
                   <div class="check-title" style="font-weight:650;">${esc(step.title)} <span class="muted">(${step.mins} min)</span></div>
@@ -1983,7 +2192,7 @@
               <strong>Show Roman Pronunciation</strong>
               <div class="muted" style="font-size:0.84rem;">Turn off once you want pure Urdu reading practice.</div>
             </div>
-            <button type="button" class="pill-btn ${state.showRoman ? 'is-active' : ''}" id="toggleRomanBtn">${state.showRoman ? 'On' : 'Off'}</button>
+            <button type="button" class="pill-btn ${state.showRoman ? 'is-active' : ''}" aria-pressed="${state.showRoman ? 'true' : 'false'}" id="toggleRomanBtn">${state.showRoman ? 'On' : 'Off'}</button>
           </div>
 
           <div class="setting-row">
@@ -1991,7 +2200,7 @@
               <strong>Keyboard Sound Hints</strong>
               <div class="muted" style="font-size:0.84rem;">Show tiny English hints (n, n~, ee, ay) on Urdu keys.</div>
             </div>
-            <button type="button" class="pill-btn ${state.showKbHints ? 'is-active' : ''}" id="toggleKbHintsBtn">${state.showKbHints ? 'On' : 'Off'}</button>
+            <button type="button" class="pill-btn ${state.showKbHints ? 'is-active' : ''}" aria-pressed="${state.showKbHints ? 'true' : 'false'}" id="toggleKbHintsBtn">${state.showKbHints ? 'On' : 'Off'}</button>
           </div>
 
           <div class="setting-row">
@@ -2000,8 +2209,8 @@
               <div class="muted" style="font-size:0.84rem;">Warm paper light mode or gentle night mode.</div>
             </div>
             <div class="row-gap">
-              <button type="button" class="pill-btn ${state.theme === 'paper' ? 'is-active' : ''}" data-set-theme="paper">Paper</button>
-              <button type="button" class="pill-btn ${state.theme === 'dark' ? 'is-active' : ''}" data-set-theme="dark">Dark</button>
+              <button type="button" class="pill-btn ${state.theme === 'paper' ? 'is-active' : ''}" aria-pressed="${state.theme === 'paper' ? 'true' : 'false'}" data-set-theme="paper">Paper</button>
+              <button type="button" class="pill-btn ${state.theme === 'dark' ? 'is-active' : ''}" aria-pressed="${state.theme === 'dark' ? 'true' : 'false'}" data-set-theme="dark">Dark</button>
             </div>
           </div>
 
@@ -2023,12 +2232,16 @@
         state.theme = b.dataset.setTheme; saveState(); applyThemePrefs(); render();
       }));
       body.querySelector('#fsDownBtn').addEventListener('click', () => {
-        state.urduScale = Math.max(0.85, Math.round((state.urduScale - 0.1) * 100) / 100);
+        state.urduScale = clampScale(state.urduScale - 0.1);
         saveState(); applyThemePrefs(); render();
+        const el = document.getElementById('fsDownBtn');
+        if (el) el.focus();
       });
       body.querySelector('#fsUpBtn').addEventListener('click', () => {
-        state.urduScale = Math.min(1.35, Math.round((state.urduScale + 0.1) * 100) / 100);
+        state.urduScale = clampScale(state.urduScale + 0.1);
         saveState(); applyThemePrefs(); render();
+        const el = document.getElementById('fsUpBtn');
+        if (el) el.focus();
       });
       body.querySelector('#toggleRomanBtn').addEventListener('click', () => {
         state.showRoman = !state.showRoman; saveState(); render();
@@ -2038,8 +2251,13 @@
       });
       body.querySelector('#resetAllBtn').addEventListener('click', () => {
         if (confirm('Reset all saved progress and words on this device?')) {
-          state = Object.assign({}, DEFAULT_STATE);
-          saveState(); applyThemePrefs(); render();
+          try { localStorage.removeItem(STORAGE_KEY); sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+          state = createDefaultState();
+          ui.miniQuizAnswered = {};
+          ui.spellIdx = 0; ui.spellScore = 0; ui.spellAnswered = null;
+          ui.listenIdx = 0; ui.listenScore = 0; ui.listenAnswered = null;
+          ui.dictInput = ''; ui.dictResult = null; ui.freeInput = '';
+          saveState({ overwrite: true }); applyThemePrefs(); render();
           showToast('Progress cleared');
         }
       });
@@ -2049,6 +2267,7 @@
   /* ======================== GLOBAL EVENT WIRING ======================== */
 
   function init() {
+    restoreDraft();
     applyThemePrefs();
     updateBadges();
     initBuildRound(0);
@@ -2081,14 +2300,34 @@
       showToast(state.slowAudio ? 'Slow Urdu voice (0.75x) ON' : 'Normal Urdu voice ON');
     });
 
+    // Cross-tab storage sync + background lifecycle hygiene
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) {
+        state = loadState();
+        applyThemePrefs();
+        updateBadges();
+        render();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        abortSpeechRec();
+        saveDraft();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      abortSpeechRec();
+      saveDraft();
+    });
+
     // Register Service Worker for 100% offline PWA support
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
 
-    // Seed initial history entry & restore routes in LIFO order on Browser Back
+    // Seed initial history entry for clean LIFO back navigation without sticking reloads on old sub-views
     if (window.history && typeof window.history.replaceState === 'function') {
-      try { window.history.replaceState({ tab: route.tab, sub: route.sub, item: route.item }, ''); } catch (_) {}
+      try { window.history.replaceState({ tab: route.tab, sub: route.sub, item: route.item }, ''); } catch { /* ignore */ }
     }
     window.addEventListener('popstate', (e) => {
       if (e.state && e.state.tab) {
@@ -2096,7 +2335,13 @@
       }
     });
 
-    render();
+    try {
+      render();
+    } catch {
+      state = createDefaultState();
+      applyThemePrefs();
+      render();
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -68,11 +68,20 @@
 
     const tChars = Array.from(target);
     const uChars = Array.from(typed);
-    const m = tChars.length;
-    const n = uChars.length;
+    let m = tChars.length;
+    let n = uChars.length;
 
-    // Build suffix LCS DP table
-    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    // Guard DP memory budget on huge pasted inputs (Android Go OOM protection)
+    if (m * n > 250000) {
+      const cap = 450;
+      tChars.length = Math.min(m, cap);
+      uChars.length = Math.min(n, cap);
+      m = tChars.length;
+      n = uChars.length;
+    }
+
+    // Suffix LCS DP table using typed Uint32Array rows
+    const dp = Array.from({ length: m + 1 }, () => new Uint32Array(n + 1));
     for (let i = m - 1; i >= 0; i--) {
       for (let j = n - 1; j >= 0; j--) {
         if (tChars[i] === uChars[j]) {
@@ -241,6 +250,10 @@
     const wrap = document.createElement('div');
     wrap.className = 'ukb-wrap';
     wrap.setAttribute('dir', 'ltr');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Urdu on-screen keyboard');
+
+    const allBtns = [];
 
     ROWS.forEach((row, rIdx) => {
       const rowEl = document.createElement('div');
@@ -250,12 +263,15 @@
         btn.type = 'button';
         btn.className = 'ukb-key' + (TRICKY_SET.has(k.ch) ? ' ukb-key-tricky' : '');
         const glyph = k.display || k.ch;
-        btn.innerHTML = `<span class="ukb-ch">${glyph}</span>${showHints ? `<span class="ukb-hint">${k.hint}</span>` : ''}`;
+        btn.innerHTML = `<span class="ukb-ch notranslate" translate="no">${glyph}</span>${showHints ? `<span class="ukb-hint">${k.hint}</span>` : ''}`;
         btn.setAttribute('aria-label', k.ch + ' ' + k.hint);
-        btn.addEventListener('click', () => {
+        btn.tabIndex = allBtns.length === 0 ? 0 : -1;
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', (e) => {
           if (window.UrduAudio) window.UrduAudio.sfxTap();
-          onKey(k.ch);
+          onKey(k.ch, { fromKeyboard: e.detail === 0 });
         });
+        allBtns.push(btn);
         rowEl.appendChild(btn);
       });
       wrap.appendChild(rowEl);
@@ -265,25 +281,48 @@
     const actRow = document.createElement('div');
     actRow.className = 'ukb-row ukb-row-actions';
 
-    const mkAct = (label, cls, action) => {
+    const mkAct = (label, cls, action, ariaLabel) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'ukb-key ukb-action ' + cls;
       b.textContent = label;
-      b.addEventListener('click', () => {
+      b.setAttribute('aria-label', ariaLabel || label);
+      b.tabIndex = -1;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => {
         if (window.UrduAudio) window.UrduAudio.sfxTap();
-        onKey(action);
+        onKey(action, { fromKeyboard: e.detail === 0 });
       });
+      allBtns.push(b);
       return b;
     };
 
-    actRow.appendChild(mkAct('Clear', 'ukb-clear', '__CLEAR__'));
-    actRow.appendChild(mkAct('Space', 'ukb-space', ' '));
-    actRow.appendChild(mkAct('،', 'ukb-punct', '،'));
-    actRow.appendChild(mkAct('؟', 'ukb-punct', '؟'));
-    actRow.appendChild(mkAct('۔', 'ukb-punct', '۔'));
-    actRow.appendChild(mkAct('⌫', 'ukb-back', '__BACK__'));
+    actRow.appendChild(mkAct('Clear', 'ukb-clear', '__CLEAR__', 'Clear typed text'));
+    actRow.appendChild(mkAct('Space', 'ukb-space', ' ', 'Space'));
+    actRow.appendChild(mkAct('،', 'ukb-punct', '،', 'Urdu comma'));
+    actRow.appendChild(mkAct('؟', 'ukb-punct', '؟', 'Urdu question mark'));
+    actRow.appendChild(mkAct('۔', 'ukb-punct', '۔', 'Urdu full stop'));
+    actRow.appendChild(mkAct('⌫', 'ukb-back', '__BACK__', 'Backspace'));
     wrap.appendChild(actRow);
+
+    // Roving tabindex arrow-key navigation across virtual keyboard buttons
+    wrap.addEventListener('keydown', (e) => {
+      const curIdx = allBtns.indexOf(document.activeElement);
+      if (curIdx < 0) return;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % allBtns.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + allBtns.length) % allBtns.length;
+      else if (e.key === 'ArrowDown') nextIdx = Math.min(allBtns.length - 1, curIdx + 10);
+      else if (e.key === 'ArrowUp') nextIdx = Math.max(0, curIdx - 10);
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = allBtns.length - 1;
+      if (nextIdx >= 0 && nextIdx !== curIdx) {
+        e.preventDefault();
+        allBtns[curIdx].tabIndex = -1;
+        allBtns[nextIdx].tabIndex = 0;
+        allBtns[nextIdx].focus();
+      }
+    });
 
     container.appendChild(wrap);
   }

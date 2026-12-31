@@ -10,31 +10,26 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Aasaan Urdu">
+  <link rel="canonical" href="https://urdu-live.pages.dev/">
+  <meta property="og:title" content="Aasaan Urdu - Simple Urdu Reading &amp; Writing">
+  <meta property="og:description" content="Learn to read fluent Urdu and type accurately on your phone. Clear Nastaliq script, native audio, confusing letter guides, word groups, and interactive typing practice.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://urdu-live.pages.dev/">
+  <meta property="og:image" content="https://urdu-live.pages.dev/icons/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
-  <link rel="preload" href="./fonts/JameelNooriNastaleeq.woff2" as="font" type="font/woff2" crossorigin>
-  <script>
-    (function () {
-      try {
-        var raw = localStorage.getItem('aasaan_urdu_v1');
-        var st = raw ? JSON.parse(raw) : {};
-        var th = st.theme === 'dark' ? 'dark' : 'paper';
-        var fs = Number(st.urduScale) || 1;
-        document.documentElement.setAttribute('data-theme', th);
-        document.documentElement.style.setProperty('--urdu-scale', String(Math.min(1.35, Math.max(0.85, fs))));
-        var mc = document.querySelector('meta[name="theme-color"]');
-        if (mc) mc.setAttribute('content', th === 'dark' ? '#121817' : '#FAF7F2');
-      } catch (_) {}
-    })();
-  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Aasaan Urdu","description":"Offline-first Urdu reading and phone typing trainer with authentic Nastaliq script and native audio.","applicationCategory":"EducationalApplication","operatingSystem":"Any","url":"https://urdu-live.pages.dev/"}</script>
+  <script src="./js/boot.js"></script>
   <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>
+  <a class="skip-link" href="#appMain">Skip to main content</a>
   <header class="topbar">
     <div class="topbar-inner">
       <button type="button" class="brand" id="brandBtn" title="Go to Learn home">
-        <span class="brand-mark" dir="rtl" lang="ur" aria-hidden="true">اردو</span>
+        <span class="brand-mark notranslate" dir="rtl" lang="ur" translate="no" aria-hidden="true">اردو</span>
         <span class="brand-text">
           <strong class="brand-name">Aasaan Urdu</strong>
           <span class="brand-sub">Read &amp; Write Clearly</span>
@@ -42,18 +37,18 @@
       </button>
 
       <nav class="desktop-nav" aria-label="Main navigation">
-        <button type="button" class="nav-link is-active" data-tab="learn">Learn</button>
-        <button type="button" class="nav-link" data-tab="practice">Practice</button>
-        <button type="button" class="nav-link" data-tab="read">Read &amp; Type</button>
-        <button type="button" class="nav-link" data-tab="notebook">Notebook</button>
+        <button type="button" class="nav-link is-active" id="navLearnBtn" data-tab="learn" aria-current="page">Learn</button>
+        <button type="button" class="nav-link" id="navPracticeBtn" data-tab="practice">Practice</button>
+        <button type="button" class="nav-link" id="navReadBtn" data-tab="read">Read &amp; Type</button>
+        <button type="button" class="nav-link" id="navNotebookBtn" data-tab="notebook">Notebook</button>
       </nav>
 
       <div class="topbar-controls">
-        <button type="button" class="icon-pill" id="slowToggleBtn" aria-pressed="false" title="Switch slow Urdu voice" aria-label="0.75x slow Urdu voice">
-          <span class="pill-dot" aria-hidden="true"></span>
+        <button type="button" class="icon-pill" id="slowToggleBtn" aria-pressed="false" title="Toggle 0.75x slow Urdu audio" aria-label="Audio speed 0.75x slow mode">
+          <svg class="pill-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <span>0.75x</span>
         </button>
-        <button type="button" class="icon-pill" id="themeToggleBtn" aria-label="Switch light or dark theme" title="Light or dark paper">
+        <button type="button" class="icon-pill" id="themeToggleBtn" aria-pressed="false" aria-label="Switch light or dark theme" title="Light or dark paper">
           <span id="themeIcon" aria-hidden="true">☾</span>
         </button>
       </div>
@@ -63,7 +58,7 @@
   <main id="appMain" class="app-main" tabindex="-1"></main>
 
   <nav class="bottom-nav" aria-label="Mobile navigation">
-    <button type="button" class="bnav-btn is-active" data-tab="learn">
+    <button type="button" class="bnav-btn is-active" data-tab="learn" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
       <span>Learn</span>
     </button>
@@ -78,7 +73,7 @@
     <button type="button" class="bnav-btn" data-tab="notebook">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
       <span>Notebook</span>
-      <span class="bnav-badge" id="mistakesBadge" hidden>0</span>
+      <span class="bnav-badge" id="mistakesBadge" aria-hidden="true" hidden>0</span>
     </button>
   </nav>
 

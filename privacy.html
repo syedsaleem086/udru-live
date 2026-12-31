@@ -1,19 +1,63 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="paper">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Privacy Policy - Aasaan Urdu</title>
+  <meta name="description" content="Aasaan Urdu is a 100% free, ad-free, offline-first Urdu learning app with zero personal data collection and local on-device storage only.">
+  <meta name="theme-color" content="#FAF7F2">
+  <link rel="canonical" href="https://urdu-live.pages.dev/privacy.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <script src="./js/boot.js"></script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #FAF7F2; color: #1E242B; line-height: 1.65; max-width: 680px; margin: 40px auto; padding: 0 20px; }
-    h1 { color: #0F6E5C; font-size: 1.75rem; margin-bottom: 8px; }
-    h2 { font-size: 1.15rem; margin-top: 28px; color: #0F6E5C; }
-    a { color: #0F6E5C; }
-    .card { background: #FFFFFF; border: 1px solid #E8E1D5; border-radius: 16px; padding: 24px 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.03); }
+    :root {
+      color-scheme: light;
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --border: #E5DEC9;
+      --ink: #1D2422;
+      --primary: #0F6E5C;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="paper"]) {
+        color-scheme: dark;
+        --bg: #121817;
+        --surface: #1A2220;
+        --border: #2C3A36;
+        --ink: #F2F0EA;
+        --primary: #37B096;
+        --shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+      }
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #121817;
+      --surface: #1A2220;
+      --border: #2C3A36;
+      --ink: #F2F0EA;
+      --primary: #37B096;
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      max-width: 680px;
+      margin: 40px auto;
+      padding: env(safe-area-inset-top, 0px) max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+    }
+    h1 { color: var(--primary); font-size: 1.75rem; margin-bottom: 8px; }
+    h2 { font-size: 1.15rem; margin-top: 28px; color: var(--primary); }
+    a { color: var(--primary); }
+    a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px 28px; box-shadow: var(--shadow); }
   </style>
 </head>
 <body>
-  <div class="card">
+  <main class="card">
     <h1>Privacy Policy</h1>
     <p><strong>Aasaan Urdu</strong> (<code>urdu-live.pages.dev</code>) is a 100% free, ad-free, offline-first Urdu learning app.</p>
     <h2>No Data Collection</h2>
@@ -23,6 +67,6 @@
     <h2>Optional Voice Practice</h2>
     <p>If you choose to use your browser's built-in microphone dictation inside the Typing Lab, voice processing is handled directly by your browser/OS. The app never records or uploads audio.</p>
     <p style="margin-top:28px;"><a href="./">&larr; Back to Aasaan Urdu</a></p>
-  </div>
+  </main>
 </body>
 </html>

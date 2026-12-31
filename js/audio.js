@@ -1,13 +1,37 @@
-/* Aasaan Urdu - Offline Native Urdu Audio Engine + Crisp UI Chimes + Auto-Play Loop */
+/* Aasaan Urdu - Offline Native Urdu Audio Engine + Chimes + Auto-Play + AudioFocus/MediaSession */
 (function () {
-  'use strict';
-
   let currentAudio = null;
   let activeEl = null;
   let audioCtx = null;
   let slowMode = false;
   let autoPlayTimer = null;
   let autoPlayActive = false;
+  let autoStopCb = null;
+  let playbackGen = 0;
+  let autoPlayGen = 0;
+  let wakeLock = null;
+  const tabId = 'urdu_' + Math.random().toString(36).slice(2, 9);
+  const bc = typeof BroadcastChannel === 'function' ? new BroadcastChannel('aasaan_urdu_audio') : null;
+
+  function broadcastPlay() {
+    if (bc) {
+      try { bc.postMessage({ type: 'play', tabId }); } catch { /* ignore */ }
+    }
+    try { localStorage.setItem('aasaan_urdu_audio_lock', tabId + ':' + Date.now()); } catch { /* ignore */ }
+  }
+
+  if (bc) {
+    bc.onmessage = (ev) => {
+      if (ev.data && ev.data.type === 'play' && ev.data.tabId !== tabId) {
+        stopAutoPlay();
+      }
+    };
+  }
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'aasaan_urdu_audio_lock' && ev.newValue && !ev.newValue.startsWith(tabId + ':')) {
+      stopAutoPlay();
+    }
+  });
 
   function getCtx() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -18,6 +42,54 @@
       audioCtx.resume().catch(() => {});
     }
     return audioCtx;
+  }
+
+  function suspendCtx() {
+    if (audioCtx && audioCtx.state === 'running' && typeof audioCtx.suspend === 'function') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      const wl = wakeLock;
+      wakeLock = null;
+      try { wl.release().catch(() => {}); } catch { /* ignore */ }
+    }
+  }
+
+  function requestWakeLock() {
+    if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function' && !document.hidden) {
+      navigator.wakeLock.request('screen').then((wl) => {
+        wakeLock = wl;
+        wl.addEventListener('release', () => { if (wakeLock === wl) wakeLock = null; });
+      }).catch(() => {});
+    }
+  }
+
+  function updateMediaSession(label) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      if (typeof MediaMetadata === 'function') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: label || 'Aasaan Urdu',
+          artist: 'Aasaan Urdu',
+          album: 'Urdu Pronunciation',
+          artwork: [
+            { src: new URL('./icons/icon-192.png', location.href).href, sizes: '192x192', type: 'image/png' },
+            { src: new URL('./icons/icon-512.png', location.href).href, sizes: '512x512', type: 'image/png' }
+          ]
+        });
+      }
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('pause', () => stopAutoPlay());
+      navigator.mediaSession.setActionHandler('stop', () => stopAutoPlay());
+    } catch { /* ignore */ }
+  }
+
+  function clearMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    try { navigator.mediaSession.playbackState = 'paused'; } catch { /* ignore */ }
   }
 
   function playTone(freq, dur, type, gainVal, delay) {
@@ -36,7 +108,7 @@
       g.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + dur + 0.02);
-    } catch (_) {}
+    } catch { /* ignore */ }
   }
 
   function sfxCorrect() {
@@ -66,49 +138,70 @@
       .replace(/\s+/g, ' ');
   }
 
-  function stop() {
-    if (activeEl) {
-      activeEl.classList.remove('is-playing');
-      activeEl = null;
+  function clearActiveEl(el) {
+    const target = el || activeEl;
+    if (target) {
+      target.classList.remove('is-playing');
+      target.removeAttribute('aria-busy');
+      if (target === activeEl) activeEl = null;
     }
+  }
+
+  function stop() {
+    playbackGen++;
+    clearActiveEl();
     if (currentAudio) {
       const a = currentAudio;
       currentAudio = null;
       try {
+        a.onended = null;
+        a.onerror = null;
         a.pause();
         a.currentTime = 0;
-      } catch (_) {}
+      } catch { /* ignore */ }
     }
     if (window.speechSynthesis) {
-      try { window.speechSynthesis.cancel(); } catch (_) {}
+      try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
     }
+    clearMediaSession();
   }
 
-  function speakFallback(text, onEnd) {
-    if (!window.speechSynthesis) {
-      if (onEnd) onEnd();
+  function speakFallback(text, myGen, onEnd) {
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+      if (myGen === playbackGen && onEnd) onEnd();
       return;
     }
     try {
       const utter = new SpeechSynthesisUtterance(text);
       const voices = window.speechSynthesis.getVoices() || [];
-      const urVoice = voices.find(v => /^ur/i.test(v.lang)) || voices.find(v => /^hi/i.test(v.lang));
+      const urVoice = voices.find((v) => /^ur/i.test(v.lang)) || voices.find((v) => /^hi/i.test(v.lang));
       if (urVoice) utter.voice = urVoice;
       utter.lang = urVoice ? urVoice.lang : 'ur-PK';
       utter.rate = slowMode ? 0.72 : 0.94;
-      utter.onend = () => { if (onEnd) onEnd(); };
-      utter.onerror = () => { if (onEnd) onEnd(); };
+      let done = false;
+      const finish = () => {
+        if (done || myGen !== playbackGen) return;
+        done = true;
+        if (onEnd) onEnd();
+      };
+      utter.onend = finish;
+      utter.onerror = finish;
       window.speechSynthesis.speak(utter);
-    } catch (_) {
-      if (onEnd) onEnd();
+    } catch {
+      if (myGen === playbackGen && onEnd) onEnd();
     }
   }
 
-  function speak(text, opts) {
+  function playClip(text, opts) {
     const options = opts || {};
     const raw = String(text || '').trim();
-    if (!raw) return;
+    if (!raw) {
+      if (options.onEnd) options.onEnd();
+      return;
+    }
     stop();
+    const myGen = playbackGen;
+    broadcastPlay();
 
     const map = window.URDU_AUDIO_MAP || {};
     const file = map[raw] || map[normalizeKey(raw)];
@@ -117,66 +210,93 @@
     if (options.el) {
       activeEl = options.el;
       activeEl.classList.add('is-playing');
+      activeEl.setAttribute('aria-busy', 'true');
     }
+    updateMediaSession(raw);
+
     const clearPlaying = () => {
-      if (options.el) {
-        options.el.classList.remove('is-playing');
-        if (activeEl === options.el) activeEl = null;
-      }
+      if (myGen !== playbackGen) return;
+      clearActiveEl(options.el);
+      clearMediaSession();
       if (options.onEnd) options.onEnd();
     };
 
     if (file) {
       const audio = new Audio('./audio/' + file);
+      const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+      audio.preload = saveData ? 'none' : 'auto';
       audio.playbackRate = rate;
       currentAudio = audio;
       audio.onended = () => {
-        if (currentAudio !== audio) return;
+        if (myGen !== playbackGen || currentAudio !== audio) return;
         currentAudio = null;
         clearPlaying();
       };
       audio.onerror = () => {
-        if (currentAudio !== audio) return;
+        if (myGen !== playbackGen || currentAudio !== audio) return;
         currentAudio = null;
-        speakFallback(raw, clearPlaying);
+        speakFallback(raw, myGen, clearPlaying);
       };
-      audio.play().catch(() => {
-        if (currentAudio !== audio) return;
-        currentAudio = null;
-        speakFallback(raw, clearPlaying);
-      });
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          if (myGen !== playbackGen || currentAudio !== audio) return;
+          currentAudio = null;
+          if (err && err.name === 'AbortError') {
+            clearPlaying();
+            return;
+          }
+          speakFallback(raw, myGen, clearPlaying);
+        });
+      }
     } else {
-      speakFallback(raw, clearPlaying);
+      speakFallback(raw, myGen, clearPlaying);
     }
   }
 
+  function speak(text, opts) {
+    if (autoPlayActive) stopAutoPlay();
+    playClip(text, opts);
+  }
+
   function stopAutoPlay() {
+    const wasActive = autoPlayActive;
+    autoPlayGen++;
     autoPlayActive = false;
     if (autoPlayTimer) {
       clearTimeout(autoPlayTimer);
       autoPlayTimer = null;
     }
+    releaseWakeLock();
     stop();
+    const cb = autoStopCb;
+    autoStopCb = null;
+    if (wasActive && cb) cb();
   }
 
   function startAutoPlay(items, onStep, onDone, pauseMs) {
     stopAutoPlay();
     if (!items || !items.length) return;
     autoPlayActive = true;
+    autoStopCb = onDone || null;
+    const mySeq = autoPlayGen;
     let idx = 0;
+    requestWakeLock();
 
     function next() {
-      if (!autoPlayActive) return;
+      if (!autoPlayActive || mySeq !== autoPlayGen) return;
       if (idx >= items.length) {
         autoPlayActive = false;
+        autoStopCb = null;
+        releaseWakeLock();
         if (onDone) onDone();
         return;
       }
       const item = items[idx];
       if (onStep) onStep(idx, item);
-      speak(item.ur || item, {
+      playClip(item.ur || item, {
         onEnd: () => {
-          if (!autoPlayActive) return;
+          if (!autoPlayActive || mySeq !== autoPlayGen) return;
           idx++;
           autoPlayTimer = setTimeout(next, pauseMs || 1400);
         }
@@ -185,13 +305,34 @@
     next();
   }
 
+  // AudioFocus & background lifecycle hygiene
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopAutoPlay();
+      suspendCtx();
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    stopAutoPlay();
+    suspendCtx();
+  });
+  window.addEventListener('pause_focus', () => {
+    stopAutoPlay();
+    suspendCtx();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && (autoPlayActive || currentAudio || (window.speechSynthesis && window.speechSynthesis.speaking))) {
+      stopAutoPlay();
+    }
+  });
+
   window.UrduAudio = {
     speak,
     stop,
     setSlow(v) {
       slowMode = !!v;
       if (currentAudio) {
-        try { currentAudio.playbackRate = slowMode ? 0.75 : 1.0; } catch (_) {}
+        try { currentAudio.playbackRate = slowMode ? 0.75 : 1.0; } catch { /* ignore */ }
       }
     },
     isSlow() { return slowMode; },
